@@ -1,706 +1,594 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0A192F">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>CoverFlow Admin — إدارة الأغلفة</title>
-  <link rel="manifest" href="./manifest.json">
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg-dark: #0A192F;
-      --primary: #1E3A8A;
-      --accent: #2563EB;
-      --cyan: #0EA5E9;
-      --success: #16A34A;
-      --warn: #D97706;
-      --danger: #E11D48;
-      --surface: #F1F5F9;
-      --card: #FFFFFF;
-      --border: #E2E8F0;
-      --text: #0F172A;
-      --muted: #64748B;
-      --nav-h: 64px;
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Cairo', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      max-width: 100%;
-      overflow-x: clip;
-    }
-
-    body {
-      background: var(--surface);
-      color: var(--text);
-      min-height: 100dvh;
-      padding-bottom: calc(var(--nav-h) + 22px + env(safe-area-inset-bottom));
-      font-size: 13px;
-      line-height: 1.55;
-    }
-
-    .auth-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 2000;
-      background: linear-gradient(155deg, #0A192F 0%, #1E3A8A 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .auth-screen.hidden { display: none; }
-    .auth-card {
-      background: #fff;
-      width: 100%;
-      max-width: 350px;
-      border-radius: 18px;
-      padding: 20px 18px;
-      box-shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
-    }
-    .auth-card h1 { font-size: 17px; font-weight: 800; color: var(--bg-dark); text-align: center; }
-    .auth-card .sub { font-size: 11.5px; color: var(--muted); text-align: center; margin: 3px 0 14px; }
-    .pin-input {
-      width: 100%;
-      padding: 10px;
-      font-size: 17px;
-      font-weight: 800;
-      text-align: center;
-      letter-spacing: 5px;
-      border: 1.5px solid #CBD5E1;
-      border-radius: 10px;
-      margin-bottom: 10px;
-      outline: none;
-    }
-    .pin-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.14); }
-    .auth-err { color: var(--danger); font-size: 11.5px; font-weight: 700; text-align: center; min-height: 16px; margin-top: 6px; }
-
-    .top-bar {
-      position: sticky;
-      top: 0;
-      z-index: 400;
-      background: linear-gradient(135deg, #0A192F 0%, #1E3A8A 100%);
-      color: #fff;
-      padding: 9px 12px;
-      box-shadow: 0 3px 12px rgba(10, 25, 47, 0.2);
-    }
-    .top-inner {
-      max-width: 960px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      min-width: 0;
-    }
-    .brand {
-      font-weight: 800;
-      font-size: 13.5px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-      overflow: hidden;
-    }
-    .badge-net {
-      font-size: 10px;
-      padding: 2px 7px;
-      border-radius: 99px;
-      background: rgba(16,185,129,0.22);
-      color: #A7F3D0;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .badge-net.offline { background: rgba(225,29,72,0.28); color: #FECDD3; }
-    .top-btns { display: flex; gap: 5px; flex-shrink: 0; }
-    .top-btn {
-      background: rgba(255,255,255,0.15);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.22);
-      border-radius: 8px;
-      padding: 5px 8px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .top-btn:active { transform: scale(0.96); }
-
-    .install-strip { max-width: 960px; margin: 8px auto 0; padding: 0 10px; display: none; }
-    .install-strip.show { display: block; }
-    .install-banner {
-      background: #EFF6FF;
-      border: 1px solid #93C5FD;
-      border-radius: 11px;
-      padding: 8px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(10,25,47,0.65);
-      z-index: 2600;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-box {
-      background: #fff;
-      width: 100%;
-      max-width: 380px;
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
-    }
-
-    .wrap {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 10px;
-      min-width: 0;
-    }
-    .view { display: none; animation: fade .16s ease; min-width: 0; }
-    .view.active { display: block; }
-    @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 11px;
-      margin-bottom: 10px;
-      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
-      min-width: 0;
-    }
-    .card-title {
-      font-size: 12.5px;
-      font-weight: 800;
-      color: var(--primary);
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 7px;
-      margin-bottom: 10px;
-    }
-    .stat {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 8px 6px;
-      text-align: center;
-      min-width: 0;
-    }
-    .stat .num { font-size: 17px; font-weight: 800; line-height: 1.2; }
-    .stat .lbl { font-size: 10.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 7px;
-    }
-    @media (max-width: 460px) {
-      .grid-2 { grid-template-columns: minmax(0, 1fr); }
-    }
-
-    .btn {
-      width: 100%;
-      padding: 9px 11px;
-      border: none;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      text-decoration: none;
-      transition: .14s;
-      min-width: 0;
-    }
-    .btn:active { transform: scale(0.98); }
-    .btn-blue { background: linear-gradient(135deg, #1E3A8A, #2563EB); }
-    .btn-red { background: linear-gradient(135deg, #BE123C, #E11D48); }
-    .btn-green { background: linear-gradient(135deg, #15803D, #16A34A); }
-    .btn-amber { background: linear-gradient(135deg, #B45309, #D97706); }
-    .btn-cyan { background: linear-gradient(135deg, #0369A1, #0EA5E9); }
-    .btn-light { background: #F8FAFC; color: var(--text); border: 1px solid #CBD5E1; }
-
-    .field, select {
-      width: 100%;
-      padding: 9px 10px;
-      border: 1.5px solid #CBD5E1;
-      border-radius: 9px;
-      font-size: 12.5px;
-      font-weight: 600;
-      background: #fff;
-      color: var(--text);
-      outline: none;
-      min-width: 0;
-    }
-    .field:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,0.12); }
-
-    .chips {
-      display: flex;
-      gap: 5px;
-      overflow-x: auto;
-      margin: 7px 0;
-      padding-bottom: 3px;
-      scrollbar-width: none;
-    }
-    .chips::-webkit-scrollbar { display: none; }
-    .chip {
-      padding: 5px 10px;
-      border-radius: 99px;
-      border: 1px solid #CBD5E1;
-      background: #fff;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    .stu-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px; align-items: start; }
-    @media (max-width: 800px) {
-      .stu-layout { display: block; }
-      .stu-layout.open .stu-list { display: none; }
-      .stu-layout:not(.open) .stu-detail { display: none; }
-    }
-    .back-btn { display: none; margin-bottom: 8px; }
-    @media (max-width: 800px) { .back-btn { display: inline-flex; } }
-
-    .stu-card {
-      background: #fff;
-      border: 1.5px solid var(--border);
-      border-radius: 11px;
-      padding: 10px;
-      margin-bottom: 7px;
-      cursor: pointer;
-    }
-    .stu-card.active { border-color: var(--accent); background: #EFF6FF; }
-    .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-    .tag { font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 700; }
-    .t-ok { background: #DCFCE7; color: #166534; }
-    .t-warn { background: #FEF3C7; color: #92400E; }
-    .t-err { background: #FFE4E6; color: #9F1239; }
-    .t-info { background: #DBEAFE; color: #1E40AF; }
-    .t-muted { background: #F1F5F9; color: #475569; }
-
-    .course-item, .pick-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      padding: 8px 9px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      margin-bottom: 6px;
-      background: #fff;
-      cursor: pointer;
-    }
-    .course-item input[type="checkbox"], .pick-row input[type="checkbox"] {
-      width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0;
-    }
-    .pick-scroll { max-height: 240px; overflow-y: auto; padding-left: 2px; }
-
-    .calc-box { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 11px; padding: 9px 10px; margin-top: 8px; }
-    .calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
-    .calc-cell { background: #fff; border: 1px solid #DBEAFE; border-radius: 8px; padding: 7px 8px; }
-    .calc-cell .v { font-size: 12.5px; font-weight: 800; color: var(--danger); }
-    .calc-cell .l { font-size: 10px; color: var(--muted); font-weight: 700; }
-
-    .log-item { background: #fff; border: 1px solid var(--border); border-radius: 11px; padding: 10px; margin-bottom: 7px; }
-    .log-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; padding-top: 7px; border-top: 1px dashed #E2E8F0; }
-    .mini-btn {
-      padding: 4px 8px;
-      border-radius: 7px;
-      border: 1px solid #CBD5E1;
-      background: #F8FAFC;
-      font-size: 10.5px;
-      font-weight: 700;
-      cursor: pointer;
-      color: var(--text);
-      text-decoration: none;
-    }
-
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      width: 100%;
-      min-height: var(--nav-h);
-      z-index: 950;
-      background: #ffffff;
-      border-top: 1px solid #CBD5E1;
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      padding: 4px 2px calc(4px + env(safe-area-inset-bottom));
-      box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.12);
-      transform: translateZ(0);
-    }
-    .nav-btn {
-      flex: 1;
-      max-width: 120px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 1px;
-      padding: 4px 2px;
-      border-radius: 9px;
-      cursor: pointer;
-      font-size: 9.5px;
-      font-weight: 700;
-      min-width: 0;
-    }
-    .nav-btn span:first-child { font-size: 15px; line-height: 1.1; }
-    .nav-btn.active { color: var(--accent); background: #EFF6FF; font-weight: 800; }
-
-    .loading {
-      position: fixed;
-      inset: 0;
-      background: rgba(10,25,47,0.62);
-      z-index: 3000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 10px;
-      color: #fff;
-    }
-    .loading.show { display: flex; }
-    .spinner { width: 34px; height: 34px; border: 3.5px solid rgba(255,255,255,0.25); border-top-color: #38BDF8; border-radius: 50%; animation: spin .75s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .toast {
-      position: fixed;
-      top: 56px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-130px);
-      background: var(--bg-dark);
-      color: #fff;
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 11.5px;
-      font-weight: 700;
-      z-index: 3500;
-      transition: .25s;
-      max-width: 92%;
-      text-align: center;
-    }
-    .toast.show { transform: translateX(-50%) translateY(0); }
-    .toast.ok { background: #15803D; }
-    .toast.err { background: #BE123C; }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CoverFlow Portal — نظام إدارة الأغلفة الذكي</title>
+  <meta name="theme-color" content="#0a0e17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CoverFlow" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./styles.css?v=2" />
 </head>
 <body>
+  <!-- ======================================================================
+       AUTH SCREEN (PIN + Apps Script Web App Connection)
+       ====================================================================== -->
+  <section id="authView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md portal-card p-6 sm:p-7 space-y-5">
+      <div class="login-logo-box">
+        <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg" style="background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #fff;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+      </div>
 
-  <div class="auth-screen" id="authScreen">
-    <div class="auth-card">
-      <div style="font-size:32px;text-align:center;margin-bottom:4px;">⚡</div>
-      <h1>CoverFlow Admin</h1>
-      <div class="sub">ربط مباشر مع Google Sheets وتطبيق الموبايل</div>
-      <form onsubmit="handleAuthSubmit(event)">
-        <label style="font-size:11px;font-weight:700;color:#334155;display:block;margin-bottom:3px;">رابط Apps Script Web App (/exec)</label>
-        <input type="url" class="field" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:8px;" required>
-        <label style="font-size:11px;font-weight:700;color:#334155;display:block;margin-bottom:3px;">رمز الدخول السري (PIN)</label>
-        <input type="password" inputmode="numeric" class="pin-input" id="pinInput" placeholder="••••" required>
-        <button type="submit" class="btn btn-blue" style="padding:10px;">🔓 دخول ومزامنة البيانات</button>
+      <div class="text-center">
+        <h1 class="text-xl font-extrabold tracking-tight">CoverFlow Operations Portal</h1>
+        <p class="text-xs mt-1" style="color: var(--text-secondary);">لوحة تحكم وإدارة الأغلفة الذكية والطلاب</p>
+      </div>
+
+      <form id="authForm" class="space-y-4">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">رمز الدخول السري (PIN)</label>
+          <input
+            id="pinInput"
+            type="password"
+            inputmode="numeric"
+            required
+            placeholder="••••"
+            class="w-full px-3.5 py-3 text-center text-xl font-extrabold tracking-[0.4em] portal-input num"
+          />
+        </div>
+
+        <details class="rounded-xl p-2.5" style="background: var(--bg-surface-2); border: 1px solid var(--border-subtle);">
+          <summary class="text-[11px] font-bold cursor-pointer select-none" style="color: var(--text-secondary);">⚙️ إعدادات رابط السيرفر (Apps Script /exec)</summary>
+          <div class="mt-2">
+            <input
+              id="apiUrlInput"
+              type="url"
+              required
+              placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full px-3 py-2 text-xs portal-input text-left"
+              dir="ltr"
+            />
+          </div>
+        </details>
+
+        <div id="authError" class="hidden p-3 rounded-xl text-xs font-semibold" style="background: rgba(244,63,94,0.14); border: 1px solid rgba(244,63,94,0.35); color: #fb7185;"></div>
+
+        <button id="authSubmitBtn" type="submit" class="w-full py-3 text-sm btn-glow-primary">
+          🔓 دخول ومزامنة البيانات
+        </button>
       </form>
-      <div class="auth-err" id="authErr"></div>
     </div>
-  </div>
+  </section>
 
-  <div class="modal-backdrop" id="installModal" onclick="if(event.target===this)closeInstallModal()">
-    <div class="modal-box">
-      <div class="card-title" style="margin-bottom:6px;">
-        <span>📲 تثبيت CoverFlow على جهازك</span>
-        <button class="mini-btn" onclick="closeInstallModal()">✕</button>
-      </div>
-      <p style="font-size:11.5px;color:#334155;line-height:1.7;margin-bottom:10px;" id="installGuideText">
-        ثبّت التطبيق على الشاشة الرئيسية ليفتح كأبلكيشن مستقل بسرعة عالية ويدعم العمل دون إنترنت لملفات الواجهة.
-      </p>
-      <div class="grid-2">
-        <button class="btn btn-green" id="confirmInstallBtn" onclick="triggerNativeInstall()">⬇️ تثبيت الآن</button>
-        <button class="btn btn-light" onclick="closeInstallModal()">لاحقاً</button>
-      </div>
-    </div>
-  </div>
+  <!-- ======================================================================
+       MAIN PORTAL LAYOUT (Sidebar on Desktop + Drawer & Bottom Nav on Phone)
+       ====================================================================== -->
+  <div id="appView" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <div id="mobileSidebarBackdrop" class="mobile-backdrop hidden lg:hidden"></div>
 
-  <div class="loading" id="loading">
-    <div class="spinner"></div>
-    <div id="loadingText" style="font-weight:700;font-size:12px;">جاري المزامنة...</div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <header class="top-bar">
-    <div class="top-inner">
-      <div class="brand">
-        <span>⚡ CoverFlow</span>
-        <span class="badge-net" id="netBadge">متصل</span>
-        <span class="badge-net" id="quotaBadge" style="background:rgba(56,189,248,0.2);color:#E0F2FE;">📮 ...</span>
-      </div>
-      <div class="top-btns">
-        <button class="top-btn" onclick="openInstallModal()">📲 تثبيت</button>
-        <button class="top-btn" onclick="syncState()">🔄</button>
-        <button class="top-btn" onclick="lockApp()">🔒</button>
-      </div>
-    </div>
-  </header>
-
-  <div class="install-strip" id="installStrip">
-    <div class="install-banner">
-      <span style="font-size:11px;font-weight:700;color:#1E3A8A;">📲 يمكنك تثبيت التطبيق على شاشة الموبايل الرئيسية الآن</span>
-      <button class="mini-btn" style="background:#2563EB;color:#fff;border:none;" onclick="openInstallModal()">تثبيت</button>
-    </div>
-  </div>
-
-  <main class="wrap">
-    <!-- 1. الرئيسية -->
-    <section class="view active" id="view-home">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-          <div>
-            <div style="font-size:10.5px;color:var(--muted);font-weight:700;">حالة التشغيل الحالية</div>
-            <div id="stateLabel" style="font-size:13.5px;font-weight:800;color:var(--primary);">—</div>
+    <!-- Left/Right Sidebar (Desktop) & Slide-Over Drawer (Mobile) -->
+    <aside id="portalSidebar" class="portal-sidebar p-3.5 gap-4">
+      <div class="px-1 pt-1 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow" style="background: linear-gradient(135deg, #2563eb, #0ea5e9);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
           </div>
-          <span class="tag t-info" id="triggerLabel">التلقائي: —</span>
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm tracking-tight truncate">CoverFlow</div>
+            <p class="text-[10px] font-bold tracking-wider uppercase" style="color: var(--text-muted);">ADMIN PORTAL</p>
+          </div>
         </div>
+        <button id="closeMobileSidebarBtn" type="button" aria-label="Close sidebar" class="lg:hidden modal-close-btn btn-surface">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
 
-      <div class="stats-grid">
-        <div class="stat"><div class="num" style="color:var(--warn);" id="sPending">0</div><div class="lbl">⏳ في الانتظار</div></div>
-        <div class="stat"><div class="num" style="color:var(--accent);" id="sToday">0</div><div class="lbl">📬 أُرسل اليوم</div></div>
-        <div class="stat"><div class="num" style="color:var(--cyan);" id="sQuota">0</div><div class="lbl">📮 الحصة</div></div>
-        <div class="stat"><div class="num" style="color:var(--success);" id="sSent">0</div><div class="lbl">✅ المنجز</div></div>
-        <div class="stat"><div class="num" style="color:var(--muted);" id="sCancelled">0</div><div class="lbl">🚫 مكرر ملغي</div></div>
-        <div class="stat"><div class="num" style="color:var(--danger);" id="sFailed">0</div><div class="lbl">❌ فاشل</div></div>
-      </div>
+      <nav class="flex-1 space-y-5 overflow-y-auto">
+        <div>
+          <p class="section-kicker px-2.5 mb-2">لوحة التحكم</p>
+          <div class="space-y-1">
+            <button class="nav-item active" data-tab="overviewTab" data-title="نظرة عامة والتشغيل">
+              <span class="nav-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+              </span>
+              <span class="flex-1 truncate text-right">نظرة عامة</span>
+            </button>
 
-      <div class="card">
-        <div class="card-title">⚡ أوامر التشغيل السريعة</div>
-        <div class="grid-2">
-          <button class="btn btn-blue" onclick="runQuick('dispatch', 'جاري تشغيل الإرسال الآلي...')">▶️ تشغيل الإرسال الآلي</button>
-          <button class="btn btn-cyan" onclick="runQuick('dedup', 'جاري فلترة المكرر...')">🧹 فلترة المكرر الآن</button>
-          <button class="btn btn-red" id="btnOverrideRun" onclick="runQuick('sendSelected', 'جاري إرسال المحدد للتخطي...')">🚀 إرسال المحدد (0)</button>
-          <button class="btn btn-amber" onclick="runQuick('cleanup', 'جاري ترتيب واستكمال السجلات...')">🧩 ترتيب واستكمال</button>
-          <button class="btn btn-green" id="btnTrigger" onclick="toggleTrigger()">⏱️ تفعيل كل 10 د</button>
-          <button class="btn btn-light" onclick="runQuick('setup', 'جاري تنسيق الشيت والداش بورد...')">⚙️ تنسيق الشيت</button>
+            <button class="nav-item" data-tab="studentsTab" data-title="إدارة وتجميع طلبات الطلاب">
+              <span class="nav-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </span>
+              <span class="flex-1 truncate text-right">الطلاب والطلبات</span>
+              <span id="navStudentsBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold num" style="background: rgba(56,189,248,0.16); color: #38bdf8;">0</span>
+            </button>
+
+            <button class="nav-item" data-tab="batchTab" data-title="توليد مجمّع من كشف الطلاب">
+              <span class="nav-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+              </span>
+              <span class="flex-1 truncate text-right">توليد من الكشف</span>
+            </button>
+
+            <button class="nav-item" data-tab="logsTab" data-title="سجل الطلبات والحالات">
+              <span class="nav-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+              </span>
+              <span class="flex-1 truncate text-right">السجلات</span>
+              <span id="navPendingBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold num" style="background: rgba(245,158,11,0.16); color: #fbbf24;">0</span>
+            </button>
+          </div>
         </div>
-      </div>
 
-      <div class="card">
-        <div class="card-title"><span>📚 المقررات المعلقة</span><small style="color:var(--muted);font-size:10.5px;">اضغط لتحديد الأولوية</small></div>
-        <div id="homeCoursesBox"></div>
-      </div>
-    </section>
+        <div class="pt-2 border-t" style="border-color: var(--border-subtle);">
+          <p class="section-kicker px-2.5 mb-2">الإدارة والضبط</p>
+          <div class="space-y-1">
+            <button class="nav-item" data-tab="priorityTab" data-title="تحديد أولويات المقررات">
+              <span class="nav-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              </span>
+              <span class="flex-1 truncate text-right">الأولويات</span>
+            </button>
 
-    <!-- 2. الطلاب -->
-    <section class="view" id="view-students">
-      <div class="stu-layout" id="stuLayout">
-        <div class="stu-list">
-          <div class="card" style="padding:9px;">
-            <select id="stuYear" onchange="onStuYearChange()" style="margin-bottom:6px;">
-              <option value="">🎓 كل الفرق الدراسية</option>
-              <option value="الفرقة الأولى">الفرقة الأولى</option>
-              <option value="الفرقة الثانية">الفرقة الثانية</option>
-              <option value="الفرقة الثالثة">الفرقة الثالثة</option>
-              <option value="الفرقة الرابعة">الفرقة الرابعة</option>
-            </select>
-            <input type="text" class="field" id="stuQuery" placeholder="🔍 ابحث بالاسم أو الكود أو الإيميل..." oninput="renderStudents()">
-            <div class="chips">
-              <button class="chip active" onclick="setStuFilter('all', this)">الكل</button>
-              <button class="chip" onclick="setStuFilter('pending', this)">⏳ معلّق</button>
-              <button class="chip" onclick="setStuFilter('dup', this)">🚫 مكرر</button>
+            <button class="nav-item" data-tab="settingsTab" data-title="إعدادات النظام والأمان">
+              <span class="nav-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </span>
+              <span class="flex-1 truncate text-right">الإعدادات</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Bottom Profile / Lock Card -->
+      <div class="pt-3 border-t" style="border-color: var(--border-subtle);">
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl" style="background: var(--bg-surface-2); border: 1px solid var(--border-subtle);">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-xs text-white shrink-0" style="background: linear-gradient(135deg, #2563eb, #06b6d4);">AD</div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold truncate">مدير النظام</p>
+              <p id="sidebarStateMini" class="text-[10px] font-bold truncate" style="color: #34d399;">متصل بالشيت</p>
             </div>
-            <div id="stuCountBar" style="font-size:11px;font-weight:700;color:var(--primary);text-align:center;"></div>
           </div>
-          <div id="stuCardsBox"></div>
-        </div>
-
-        <div class="stu-detail" id="stuDetailBox">
-          <div class="card" style="text-align:center;color:var(--muted);padding:24px;">اختر طالباً لعرض مقرراته وحاسبة الجدولة</div>
+          <button id="lockAppBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold btn-danger-subtle" title="قفل التطبيق">قفل</button>
         </div>
       </div>
-    </section>
+    </aside>
 
-    <!-- 3. توليد من الكشف -->
-    <section class="view" id="view-batch">
-      <div class="card">
-        <div class="card-title">
-          <span>👥 1. اختر الطلاب من «كشف الطلاب»</span>
-          <div style="display:flex;gap:4px;">
-            <button type="button" class="mini-btn" onclick="toggleRosterAll(true)">تحديد الكل</button>
-            <button type="button" class="mini-btn" onclick="toggleRosterAll(false)">إلغاء</button>
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Sticky Top Header -->
+      <header class="portal-header px-3.5 sm:px-5 py-2.5 border-b flex flex-col gap-2 sticky top-0 z-30" style="background: var(--bg-sidebar); border-color: var(--border-subtle);">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button id="openMobileSidebarBtn" type="button" aria-label="Menu" class="lg:hidden btn-surface flex items-center justify-center shrink-0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+            </button>
+            <div class="min-w-0">
+              <div class="hidden sm:flex text-[10px] font-bold uppercase tracking-wider items-center gap-1.5" style="color: var(--text-muted);">
+                <span>COVERFLOW</span>
+                <span>/</span>
+                <span id="breadcrumbYear" style="color: var(--accent-cyan);">الفرقة الثالثة</span>
+              </div>
+              <h1 id="pageHeading" class="text-base sm:text-lg font-extrabold tracking-tight truncate">نظرة عامة والتشغيل</h1>
+            </div>
           </div>
-        </div>
-        <div class="grid-2" style="margin-bottom:7px;">
-          <select id="batchYearFilter" onchange="renderRosterPicker()">
-            <option value="">🎓 كل الفرق</option>
-            <option value="الفرقة الأولى">الفرقة الأولى</option>
-            <option value="الفرقة الثانية">الفرقة الثانية</option>
-            <option value="الفرقة الثالثة">الفرقة الثالثة</option>
-            <option value="الفرقة الرابعة">الفرقة الرابعة</option>
-          </select>
-          <input type="text" class="field" id="batchStuSearch" placeholder="🔍 ابحث باسم أو كود..." oninput="renderRosterPicker()">
-        </div>
-        <div class="pick-scroll" id="rosterPickerBox"></div>
-        <div id="batchSelectedStuInfo" style="font-size:11px;font-weight:700;color:var(--primary);margin-top:6px;">المحدد: 0 طالب</div>
-      </div>
 
-      <div class="card">
-        <div class="card-title">
-          <span>📚 2. اختر المقرر أو المقررات المطلوبة</span>
-          <div style="display:flex;gap:4px;">
-            <button type="button" class="mini-btn" onclick="toggleCoursesAll(true)">الكل</button>
-            <button type="button" class="mini-btn" onclick="toggleCoursesAll(false)">إلغاء</button>
-          </div>
-        </div>
-        <input type="text" class="field" id="batchCourseSearch" placeholder="🔍 ابحث عن مقرر..." oninput="renderCoursePicker()" style="margin-bottom:7px;">
-        <div class="pick-scroll" id="coursePickerBox"></div>
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span id="quotaPill" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold num" style="background: rgba(14,165,233,0.14); color: #38bdf8; border: 1px solid rgba(14,165,233,0.28);">📮 ...</span>
 
-        <div class="grid-2" style="margin-top:8px;">
-          <div>
-            <label style="font-size:11px;font-weight:700;display:block;margin-bottom:3px;">النموذج</label>
-            <select id="batchModel">
-              <option value="A">نموذج A</option>
-              <option value="B">نموذج B</option>
-            </select>
-          </div>
-          <div style="display:flex;align-items:flex-end;">
-            <label style="display:flex;gap:6px;align-items:center;font-size:11.5px;font-weight:700;padding-bottom:6px;">
-              <input type="checkbox" id="batchSaveLogs" checked> تسجيل في السجلات
-            </label>
+            <button id="installAppBtn" type="button" class="header-util-btn btn-surface" title="تثبيت التطبيق على الهاتف">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+              <span class="hidden sm:inline">تثبيت</span>
+            </button>
+
+            <button id="themeToggleBtn" type="button" class="header-util-btn btn-surface" title="تبديل المظهر">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            </button>
+
+            <button id="refreshBtn" type="button" class="header-util-btn btn-glow-primary" title="تحديث البيانات">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+              <span class="hidden sm:inline">تحديث</span>
+            </button>
           </div>
         </div>
 
-        <button class="btn btn-green" style="margin-top:10px;" onclick="generateBatchNow()">⚡ إنشاء الأغلفة واستخراج الروابط بالأسماء</button>
+        <!-- Global Year Filter Bar (Applies across Overview, Students, Batch, Logs) -->
+        <div class="flex items-center justify-between gap-2 pt-2 border-t overflow-x-auto no-scrollbar" style="border-color: var(--border-subtle);">
+          <div id="globalYearSegmented" class="segmented-control shrink-0">
+            <button type="button" class="segmented-btn" data-global-year="ALL">كل الفرق</button>
+            <button type="button" class="segmented-btn" data-global-year="الفرقة الأولى">أولى</button>
+            <button type="button" class="segmented-btn" data-global-year="الفرقة الثانية">ثانية</button>
+            <button type="button" class="segmented-btn active" data-global-year="الفرقة الثالثة">ثالثة</button>
+            <button type="button" class="segmented-btn" data-global-year="الفرقة الرابعة">رابعة</button>
+          </div>
+          <span id="activeYearCountTag" class="text-[11px] font-bold num shrink-0 px-2.5 py-1 rounded-lg" style="background: var(--bg-surface-2); color: var(--text-secondary);">—</span>
+        </div>
+      </header>
+
+      <!-- Install Banner -->
+      <div id="installStrip" class="hidden px-3.5 sm:px-5 pt-3 max-w-[1440px] w-full mx-auto">
+        <div class="p-3 rounded-xl flex items-center justify-between gap-2" style="background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.32);">
+          <span class="text-xs font-bold" style="color: #7dd3fc;">📲 ثبّت CoverFlow على شاشة هاتفك ليعمل كتطبيق مستقل سريع</span>
+          <button id="installStripBtn" type="button" class="px-3 py-1.5 text-xs btn-glow-primary shrink-0">تثبيت الآن</button>
+        </div>
       </div>
 
-      <div class="card" id="batchOutputCard" style="display:none;">
-        <div class="card-title">
-          <span>🔗 الروابط الناتجة بالأسماء</span>
-          <div style="display:flex;gap:5px;">
-            <button type="button" class="mini-btn" onclick="copyBatchLinks()">📋 نسخ الكل</button>
-            <a class="mini-btn" id="batchWaBtn" href="#" target="_blank">💬 واتساب</a>
+      <!-- Main Workspace -->
+      <main class="p-3.5 sm:p-5 flex-1 space-y-4 sm:space-y-5 max-w-[1440px] w-full mx-auto">
+        <!-- 4 KPI Cards (2x2 on Phone, 4 columns on Desktop) -->
+        <section class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5">
+          <div class="kpi-card kpi-amber">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-secondary);">في الانتظار</p>
+              <span class="kpi-icon-badge" style="color: #fbbf24;">⏳</span>
+            </div>
+            <p id="kpiPending" class="kpi-value-fluid font-extrabold tracking-tight mt-1.5 num" style="color: #fbbf24;">0</p>
+            <p id="kpiOverrideSub" class="text-[11px] mt-1 num" style="color: var(--text-muted);">تخطي محدد: 0</p>
+          </div>
+
+          <div class="kpi-card kpi-emerald">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-secondary);">إجمالي المنجز</p>
+              <span class="kpi-icon-badge" style="color: #34d399;">✅</span>
+            </div>
+            <p id="kpiSentTotal" class="kpi-value-fluid font-extrabold tracking-tight mt-1.5 num" style="color: #34d399;">0</p>
+            <p id="kpiSentTodaySub" class="text-[11px] mt-1 num" style="color: var(--text-secondary);">أُرسل اليوم: 0</p>
+          </div>
+
+          <div class="kpi-card kpi-blue">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-secondary);">حصة Gmail اليوم</p>
+              <span class="kpi-icon-badge" style="color: #38bdf8;">📮</span>
+            </div>
+            <p id="kpiQuota" class="kpi-value-fluid font-extrabold tracking-tight mt-1.5 num" style="color: #38bdf8;">0</p>
+            <p id="kpiTriggerSub" class="text-[11px] mt-1" style="color: var(--text-muted);">التلقائي: —</p>
+          </div>
+
+          <div id="kpiDupCard" role="button" tabindex="0" class="kpi-card kpi-rose cursor-pointer">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-secondary);">مكرر / فاشل</p>
+              <span class="kpi-icon-badge" style="color: #fb7185;">🚫</span>
+            </div>
+            <p id="kpiDupFailed" class="kpi-value-fluid font-extrabold tracking-tight mt-1.5 num" style="color: #fb7185;">0 / 0</p>
+            <p class="text-[11px] mt-1" style="color: var(--text-muted);">اضغط للمراجعة والفلترة</p>
+          </div>
+        </section>
+
+        <!-- TAB 1: OVERVIEW -->
+        <section id="overviewTab" class="tab-panel space-y-4">
+          <div class="portal-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold tracking-tight">حالة التشغيل والأوامر الفورية</h2>
+                <p id="systemStateBanner" class="text-xs font-semibold mt-0.5" style="color: #34d399;">—</p>
+              </div>
+              <span id="triggerStatusPill" class="pct-pill pct-high">التلقائي: —</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              <button type="button" class="py-2.5 px-3 text-xs btn-glow-primary" onclick="runQuick('dispatch', 'جاري تشغيل الإرسال الآلي...')">▶️ تشغيل الإرسال الآلي الآن</button>
+              <button type="button" class="py-2.5 px-3 text-xs btn-surface" onclick="runQuick('dedup', 'جاري فلترة المكرر...')">🧹 فلترة وإلغاء المكرر</button>
+              <button id="btnOverrideRun" type="button" class="py-2.5 px-3 text-xs btn-danger-subtle" onclick="runQuick('sendSelected', 'جاري إرسال المحدد للتخطي...')">🚀 إرسال المحدد (0)</button>
+              <button type="button" class="py-2.5 px-3 text-xs btn-surface" onclick="runQuick('cleanup', 'جاري ترتيب واستكمال السجلات...')">🧩 ترتيب واستكمال السجلات</button>
+              <button id="btnTriggerToggle" type="button" class="py-2.5 px-3 text-xs btn-success-subtle" onclick="toggleTrigger()">⏱️ تفعيل التشغيل كل 10 د</button>
+              <button type="button" class="py-2.5 px-3 text-xs btn-surface" onclick="runQuick('setup', 'جاري تنسيق الشيت...')">⚙️ تنسيق الشيت والداش بورد</button>
+            </div>
+          </div>
+
+          <div class="portal-card p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold tracking-tight">المقررات المعلقة</h3>
+                <p class="text-xs mt-0.5" style="color: var(--text-muted);">مفلترة تلقائياً حسب الفرقة المختارة بالأعلى • اضغط لتعديل الأولوية</p>
+              </div>
+              <span id="pendingCoursesCountBadge" class="px-2.5 py-1 rounded-full text-xs font-bold num" style="background: var(--bg-surface-2); border: 1px solid var(--border-subtle);">0 مقرر</span>
+            </div>
+            <div id="overviewCoursesList" class="divide-y" style="border-color: var(--border-subtle);"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: STUDENTS & DUPLICATES -->
+        <section id="studentsTab" class="tab-panel hidden space-y-4">
+          <div class="filter-toolbar flex flex-wrap items-center justify-between gap-2.5">
+            <div id="stuStatusChips" class="flex flex-wrap items-center gap-1.5">
+              <span class="section-kicker ml-1">الحالة</span>
+              <button type="button" class="shift-btn active" data-stu-filter="all">الكل</button>
+              <button type="button" class="shift-btn" data-stu-filter="pending">⏳ معلّق</button>
+              <button type="button" class="shift-btn" data-stu-filter="dup">🚫 مكرر</button>
+              <button type="button" class="shift-btn" data-stu-filter="sent">✅ منجز</button>
+            </div>
+
+            <div class="search-input-wrap w-full sm:w-80">
+              <svg class="search-input-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="stuSearchInput" type="text" placeholder="ابحث باسم الطالب، الكود، أو الإيميل..." class="w-full px-3 py-1.5 text-xs portal-input portal-input-compact" />
+            </div>
+          </div>
+
+          <div id="studentsCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- TAB 3: BATCH FROM ROSTER -->
+        <section id="batchTab" class="tab-panel hidden space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Step 1: Select Students -->
+            <div class="portal-card p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold">1. اختر الطلاب من «كشف الطلاب»</h3>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" class="btn-surface btn-compact" onclick="toggleRosterAll(true)">تحديد الكل</button>
+                  <button type="button" class="btn-surface btn-compact" onclick="toggleRosterAll(false)">إلغاء</button>
+                </div>
+              </div>
+              <input id="batchStuSearch" type="text" placeholder="🔍 ابحث بالاسم أو الكود أو رقم الكشف..." class="w-full px-3 py-2 text-xs portal-input" />
+              <div id="rosterPickerList" class="space-y-1.5 max-h-72 overflow-y-auto pr-1"></div>
+              <p id="batchSummaryCounter" class="text-xs font-extrabold num" style="color: var(--accent-cyan);">المحدد: 0 طالب × 0 مقرر = 0 غلاف</p>
+            </div>
+
+            <!-- Step 2: Select Courses & Generate -->
+            <div class="portal-card p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold">2. اختر المقررات والنموذج</h3>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" class="btn-surface btn-compact" onclick="toggleCoursesAll(true)">الكل</button>
+                  <button type="button" class="btn-surface btn-compact" onclick="toggleCoursesAll(false)">إلغاء</button>
+                </div>
+              </div>
+              <input id="batchCourseSearch" type="text" placeholder="🔍 ابحث عن اسم المقرر..." class="w-full px-3 py-2 text-xs portal-input" />
+              <div id="coursePickerList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+
+              <div class="grid grid-cols-2 gap-2.5 pt-2 border-t" style="border-color: var(--border-subtle);">
+                <div>
+                  <label class="block section-kicker mb-1">النموذج</label>
+                  <select id="batchModelSelect" class="w-full px-3 py-1.5 text-xs font-bold portal-input">
+                    <option value="A">نموذج A (ملون)</option>
+                    <option value="B">نموذج B (أبيض)</option>
+                  </select>
+                </div>
+                <div class="flex items-end pb-1">
+                  <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+                    <input id="batchSaveLogsCheck" type="checkbox" checked class="accent-sky-500" />
+                    <span>حفظ في السجلات</span>
+                  </label>
+                </div>
+              </div>
+
+              <button type="button" class="w-full py-2.5 text-xs btn-glow-primary" onclick="generateBatchNow()">⚡ إنشاء الأغلفة واستخراج الروابط بالأسماء</button>
+            </div>
+          </div>
+
+          <!-- Generated Results Box -->
+          <div id="batchResultCard" class="portal-card p-4 sm:p-5 space-y-3 hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold" style="color: #34d399;">🔗 الروابط الجاهزة بالأسماء</h3>
+              <div class="flex items-center gap-2">
+                <button type="button" class="btn-surface btn-compact" onclick="copyBatchLinks()">📋 نسخ الكل</button>
+                <a id="batchWhatsappLink" href="#" target="_blank" class="btn-success-subtle">💬 إرسال واتساب</a>
+              </div>
+            </div>
+            <textarea id="batchOutputTextarea" rows="6" readonly class="w-full p-3 text-xs portal-input num leading-relaxed"></textarea>
+            <div id="batchOutputItems" class="space-y-1.5"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: LOGS -->
+        <section id="logsTab" class="tab-panel hidden space-y-4">
+          <div class="filter-toolbar flex flex-wrap items-center justify-between gap-2.5">
+            <div id="logStatusChips" class="flex flex-wrap items-center gap-1.5">
+              <span class="section-kicker ml-1">الحالة</span>
+              <button type="button" class="shift-btn active" data-log-filter="all">الكل</button>
+              <button type="button" class="shift-btn" data-log-filter="pending">⏳ انتظار</button>
+              <button type="button" class="shift-btn" data-log-filter="sent">✅ منجز</button>
+              <button type="button" class="shift-btn" data-log-filter="failed">❌ فاشل</button>
+              <button type="button" class="shift-btn" data-log-filter="cancelled">🚫 ملغي</button>
+            </div>
+
+            <div class="search-input-wrap w-full sm:w-80">
+              <svg class="search-input-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="logSearchInput" type="text" placeholder="ابحث برقم الصف، الاسم، المقرر، أو الإيميل..." class="w-full px-3 py-1.5 text-xs portal-input portal-input-compact" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="meti-table">
+              <thead>
+                <tr>
+                  <th>الصف</th>
+                  <th>الطالب</th>
+                  <th>المقرر</th>
+                  <th>الحالة</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 5: PRIORITY -->
+        <section id="priorityTab" class="tab-panel hidden space-y-4">
+          <div class="portal-card p-4 sm:p-5 space-y-4 max-w-xl">
+            <div>
+              <h2 class="text-sm font-bold">🗓️ تحديد أولوية مقرر معلق</h2>
+              <p class="text-xs mt-0.5" style="color: var(--text-muted);">تقديم موعد التسليم أو تعليم طلبات المقرر للإرسال الفوري</p>
+            </div>
+            <div>
+              <label class="block section-kicker mb-1.5">المقرر المعلق</label>
+              <select id="prioCourseSelect" class="w-full px-3 py-2 text-xs font-bold portal-input"></select>
+            </div>
+            <div>
+              <label class="block section-kicker mb-1.5">موعد التسليم الجديد (اختياري)</label>
+              <input id="prioDateInput" type="date" class="w-full px-3 py-2 text-xs font-bold portal-input num" />
+            </div>
+            <div class="space-y-2">
+              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <input id="prioOverrideCheck" type="checkbox" class="accent-sky-500" />
+                <span>تعليم طلبات المقرر للتخطي (إرسال الآن)</span>
+              </label>
+              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer" style="color: #fb7185;">
+                <input id="prioExecNowCheck" type="checkbox" class="accent-rose-500" />
+                <span>🚀 تنفيذ الإرسال الفوري للإيميلات الآن</span>
+              </label>
+            </div>
+            <button type="button" class="w-full py-2.5 text-xs btn-glow-primary" onclick="submitPriority()">✅ تطبيق الأولوية</button>
+          </div>
+        </section>
+
+        <!-- TAB 6: SETTINGS -->
+        <section id="settingsTab" class="tab-panel hidden space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="portal-card p-4 sm:p-5 space-y-3">
+              <h2 class="text-sm font-bold">🎛️ إعدادات الداش بورد</h2>
+              <div id="settingsFieldsGrid" class="space-y-3"></div>
+              <button type="button" class="w-full py-2.5 text-xs btn-glow-primary" onclick="saveSettings()">💾 حفظ الإعدادات في الشيت</button>
+            </div>
+
+            <div class="space-y-4">
+              <div class="portal-card p-4 sm:p-5 space-y-3">
+                <h2 class="text-sm font-bold">🔐 تغيير رمز الدخول السري (PIN)</h2>
+                <div class="flex gap-2">
+                  <input id="newPinInput" type="text" placeholder="الرمز الجديد (4 خانات فأكثر)" class="flex-1 px-3 py-2 text-xs portal-input num" />
+                  <button type="button" class="px-4 py-2 text-xs btn-danger-subtle shrink-0" onclick="changePin()">تحديث</button>
+                </div>
+              </div>
+
+              <div class="portal-card p-4 sm:p-5 space-y-3">
+                <h2 class="text-sm font-bold">🔗 روابط سريعة</h2>
+                <div class="space-y-2">
+                  <a id="sheetExternalLink" href="#" target="_blank" class="w-full py-2.5 text-xs btn-success-subtle justify-center">📊 فتح جدول Google Sheets</a>
+                  <button type="button" class="w-full py-2.5 text-xs btn-surface" onclick="openInstallModal()">📲 طريقة تثبيت التطبيق على الهاتف</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Native-App Mobile Bottom Navigation Bar (< 1024px) -->
+    <nav id="mobileBottomNav" class="mobile-bottom-nav lg:hidden" aria-label="Mobile Quick Navigation">
+      <button type="button" class="mobile-nav-btn active" data-mobile-nav="overviewTab">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>الرئيسية</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mobile-nav="studentsTab">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span>الطلاب</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mobile-nav="batchTab">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+        <span>من الكشف</span>
+      </button>
+      <button type="button" class="mobile-nav-btn relative" data-mobile-nav="logsTab">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
+        <span>السجلات</span>
+        <span id="mobileLogsBadge" class="mobile-nav-badge hidden num">0</span>
+      </button>
+      <button id="mobileNavMoreBtn" type="button" class="mobile-nav-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        <span>المزيد</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- STUDENT DETAIL MODAL (Clean mobile & desktop modal just like QC Detail Modal) -->
+  <div id="studentDetailModal" class="modal-backdrop hidden">
+    <div class="modal-card p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border-subtle);">
+        <div class="min-w-0">
+          <h3 id="modalStuName" class="text-base sm:text-lg font-extrabold tracking-tight truncate"></h3>
+          <p id="modalStuMeta" class="text-xs mt-0.5 num" style="color: var(--text-secondary);"></p>
+        </div>
+        <button id="closeStuModalBtn" type="button" aria-label="Close" class="modal-close-btn btn-surface">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div>
+        <label class="block section-kicker mb-1">البريد الإلكتروني للطالب</label>
+        <input id="modalStuEmail" type="email" placeholder="student@gmail.com" class="w-full px-3 py-2 text-xs portal-input" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 p-3 rounded-xl" style="background: var(--bg-surface-2); border: 1px solid var(--border-subtle);">
+        <div>
+          <span class="block text-[10px] font-bold" style="color: var(--text-muted);">المقررات المحددة</span>
+          <strong id="modalStuSelCount" class="text-sm font-extrabold num" style="color: var(--accent-cyan);">0</strong>
+        </div>
+        <div>
+          <span class="block text-[10px] font-bold" style="color: var(--text-muted);">خطة الإرسال</span>
+          <strong id="modalStuPlanText" class="text-xs font-extrabold num" style="color: #34d399;">—</strong>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="section-kicker">مقررات الطالب</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="btn-surface btn-compact" onclick="modalSelectCourses('pending')">المعلق</button>
+            <button type="button" class="btn-surface btn-compact" onclick="modalSelectCourses('all')">الكل</button>
+            <button type="button" class="btn-surface btn-compact" onclick="modalSelectCourses('none')">مسح</button>
           </div>
         </div>
-        <textarea class="field" id="batchLinksText" style="height:150px;font-size:11.5px;line-height:1.6;" readonly></textarea>
-        <div id="batchItemsList" style="margin-top:8px;"></div>
-      </div>
-    </section>
-
-    <!-- 4. السجلات -->
-    <section class="view" id="view-logs">
-      <div class="card">
-        <div class="grid-2" style="margin-bottom:6px;">
-          <select id="logYearFilter" onchange="renderLogs()">
-            <option value="">🎓 كل الفرق الدراسية</option>
-            <option value="الفرقة الأولى">الفرقة الأولى</option>
-            <option value="الفرقة الثانية">الفرقة الثانية</option>
-            <option value="الفرقة الثالثة">الفرقة الثالثة</option>
-            <option value="الفرقة الرابعة">الفرقة الرابعة</option>
-          </select>
-          <input type="text" class="field" id="logQuery" placeholder="🔍 ابحث في السجلات..." oninput="renderLogs()">
-        </div>
-        <div class="chips" style="margin-bottom:0;">
-          <button class="chip active" onclick="setLogFilter('all', this)">الكل</button>
-          <button class="chip" onclick="setLogFilter('pending', this)">⏳ انتظار</button>
-          <button class="chip" onclick="setLogFilter('sent', this)">✅ منجز</button>
-          <button class="chip" onclick="setLogFilter('failed', this)">❌ فاشل</button>
-          <button class="chip" onclick="setLogFilter('cancelled', this)">🚫 ملغي</button>
-        </div>
-      </div>
-      <div id="logsBox"></div>
-    </section>
-
-    <!-- 5. الأولويات -->
-    <section class="view" id="view-priority">
-      <div class="card">
-        <div class="card-title">🗓️ تحديد أولوية مقرر</div>
-        <div style="margin-bottom:8px;">
-          <label style="font-weight:700;font-size:11.5px;display:block;margin-bottom:3px;">المقرر المعلق</label>
-          <select id="prioCourse"></select>
-        </div>
-        <div style="margin-bottom:8px;">
-          <label style="font-weight:700;font-size:11.5px;display:block;margin-bottom:3px;">موعد التسليم الجديد</label>
-          <input type="date" class="field" id="prioDate">
-        </div>
-        <label style="display:flex;gap:7px;align-items:center;font-weight:700;font-size:11.5px;margin-bottom:6px;">
-          <input type="checkbox" id="prioOverride"> تعليم طلبات المقرر للتخطي (إرسال الآن)
-        </label>
-        <label style="display:flex;gap:7px;align-items:center;font-weight:700;font-size:11.5px;margin-bottom:10px;color:var(--danger);">
-          <input type="checkbox" id="prioExec"> 🚀 تنفيذ الإرسال الفوري الآن
-        </label>
-        <button class="btn btn-blue" onclick="submitPriority()">✅ تطبيق الأولوية</button>
-      </div>
-    </section>
-
-    <!-- 6. الإعدادات -->
-    <section class="view" id="view-settings">
-      <div class="card">
-        <div class="card-title">🎛️ إعدادات النظام (متزامنة مع الداش بورد)</div>
-        <div id="settingsBox" style="display:flex;flex-direction:column;gap:8px;"></div>
-        <button class="btn btn-blue" style="margin-top:10px;" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+        <div id="modalStuCoursesList" class="space-y-1.5 max-h-60 overflow-y-auto pr-1"></div>
       </div>
 
-      <div class="card">
-        <div class="card-title">🔐 تغيير رمز الدخول (PIN)</div>
-        <div style="display:flex;gap:6px;">
-          <input type="text" class="field" id="newPinField" placeholder="رمز جديد (4 خانات فأكثر)">
-          <button class="btn btn-red" style="width:auto;white-space:nowrap;" onclick="changePin()">تحديث الرمز</button>
-        </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t" style="border-color: var(--border-subtle);">
+        <button type="button" class="py-2.5 text-xs btn-surface" onclick="execStudentModalAction('prepareLinks')">🔗 تجهيز الروابط</button>
+        <button type="button" class="py-2.5 text-xs btn-danger-subtle" onclick="execStudentModalAction('sendBundle')">📧 إيميل مجمّع</button>
+        <button type="button" class="py-2.5 text-xs btn-glow-primary" onclick="execStudentModalAction('scheduleQueue')">📅 جدولة الطابور</button>
       </div>
 
-      <div class="card">
-        <div class="card-title">🔗 روابط سريعة</div>
-        <div class="grid-2">
-          <a class="btn btn-green" id="sheetHref" href="#" target="_blank">📊 فتح جدول Google Sheets</a>
-          <button class="btn btn-light" onclick="openInstallModal()">📲 تعليمات تثبيت التطبيق</button>
+      <div id="modalStuLinksResult" class="hidden space-y-2">
+        <textarea id="modalStuLinksArea" rows="4" readonly class="w-full p-2.5 text-xs portal-input num"></textarea>
+        <button type="button" class="w-full py-2 text-xs btn-success-subtle" onclick="copyModalStuLinks()">📋 نسخ الروابط</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTALL APP GUIDE MODAL -->
+  <div id="installAppModal" class="modal-backdrop hidden">
+    <div class="modal-card w-full max-w-md p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <h3 class="text-base font-bold tracking-tight">📲 تثبيت CoverFlow على هاتفك</h3>
+          <p class="text-xs mt-0.5" style="color: var(--text-secondary);">أضف التطبيق إلى الشاشة الرئيسية ليعمل كتطبيق مستقل</p>
+        </div>
+        <button id="closeInstallModalBtn" type="button" class="modal-close-btn btn-surface">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs" style="color: var(--text-secondary);">
+        <div class="p-3 rounded-xl space-y-1" style="background: var(--bg-surface-2); border: 1px solid var(--border-subtle);">
+          <strong style="color: var(--text-main);">Android (Chrome):</strong>
+          <p>اضغط على القائمة (⋮) في الأعلى ثم اختر <strong>تثبيت التطبيق / Install app</strong>.</p>
+        </div>
+        <div class="p-3 rounded-xl space-y-1" style="background: var(--bg-surface-2); border: 1px solid var(--border-subtle);">
+          <strong style="color: var(--text-main);">iPhone / iPad (Safari):</strong>
+          <p>اضغط زر المشاركة <strong>(⬆️)</strong> في الأسفل ثم اختر <strong>إضافة إلى الصفحة الرئيسية</strong>.</p>
         </div>
       </div>
-    </section>
-  </main>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="nativeInstallTriggerBtn" type="button" class="hidden px-4 py-2 text-xs btn-glow-primary">⬇️ تثبيت مباشر</button>
+        <button id="doneInstallModalBtn" type="button" class="px-4 py-2 text-xs btn-surface">حسناً</button>
+      </div>
+    </div>
+  </div>
 
-  <nav class="bottom-nav">
-    <button class="nav-btn active" data-v="home" onclick="goView('home')"><span>📊</span><span>الرئيسية</span></button>
-    <button class="nav-btn" data-v="students" onclick="goView('students')"><span>👤</span><span>الطلاب</span></button>
-    <button class="nav-btn" data-v="batch" onclick="goView('batch')"><span>🏭</span><span>من الكشف</span></button>
-    <button class="nav-btn" data-v="logs" onclick="goView('logs')"><span>📋</span><span>السجلات</span></button>
-    <button class="nav-btn" data-v="priority" onclick="goView('priority')"><span>🗓️</span><span>الأولويات</span></button>
-    <button class="nav-btn" data-v="settings" onclick="goView('settings')"><span>🎛️</span><span>الإعدادات</span></button>
-  </nav>
+  <!-- LOADING OVERLAY & TOAST -->
+  <div id="loadingOverlay" class="modal-backdrop hidden" style="z-index: 3000;">
+    <div class="portal-card p-6 flex flex-col items-center gap-3 text-center max-w-xs">
+      <div class="w-9 h-9 rounded-full border-4 border-sky-500/30 border-t-sky-400 animate-spin"></div>
+      <p id="loadingOverlayText" class="text-xs font-bold">جاري المزامنة...</p>
+    </div>
+  </div>
 
-  <script src="./app.js"></script>
+  <div id="toastBox" class="toast-box hidden"></div>
+
+  <script src="./app.js?v=3"></script>
 </body>
 </html>

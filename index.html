@@ -13,17 +13,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="./styles.css?v=2" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
-  <!-- ======================================================================
-       AUTH SCREEN (PIN + Apps Script Web App Connection)
-       ====================================================================== -->
   <section id="authView" class="min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-md portal-card p-6 sm:p-7 space-y-5">
-      <div class="login-logo-box">
-        <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg" style="background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #fff;">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <div class="flex justify-center">
+        <div class="w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg" style="background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #fff;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
         </div>
       </div>
 
@@ -32,32 +29,28 @@
         <p class="text-xs mt-1" style="color: var(--text-secondary);">لوحة تحكم وإدارة الأغلفة الذكية والطلاب</p>
       </div>
 
-      <form id="authForm" class="space-y-4">
+      <form id="authForm" class="space-y-4" novalidate>
         <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">رمز الدخول السري (PIN)</label>
+          <label for="pinInput" class="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">رمز الدخول السري (PIN)</label>
           <input
             id="pinInput"
             type="password"
             inputmode="numeric"
-            required
             placeholder="••••"
             class="w-full px-3.5 py-3 text-center text-xl font-extrabold tracking-[0.4em] portal-input num"
           />
         </div>
 
-        <details class="rounded-xl p-2.5" style="background: var(--bg-surface-2); border: 1px solid var(--border-subtle);">
-          <summary class="text-[11px] font-bold cursor-pointer select-none" style="color: var(--text-secondary);">⚙️ إعدادات رابط السيرفر (Apps Script /exec)</summary>
-          <div class="mt-2">
-            <input
-              id="apiUrlInput"
-              type="url"
-              required
-              placeholder="https://script.google.com/macros/s/.../exec"
-              class="w-full px-3 py-2 text-xs portal-input text-left"
-              dir="ltr"
-            />
-          </div>
-        </details>
+        <div class="rounded-xl p-3 space-y-1.5" style="background: var(--bg-surface-2); border: 1px solid var(--border-subtle);">
+          <label for="apiUrlInput" class="block text-[11px] font-bold" style="color: var(--text-secondary);">رابط السيرفر (Apps Script /exec)</label>
+          <input
+            id="apiUrlInput"
+            type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3 py-2 text-xs portal-input text-left"
+            dir="ltr"
+          />
+        </div>
 
         <div id="authError" class="hidden p-3 rounded-xl text-xs font-semibold" style="background: rgba(244,63,94,0.14); border: 1px solid rgba(244,63,94,0.35); color: #fb7185;"></div>
 
@@ -68,13 +61,9 @@
     </div>
   </section>
 
-  <!-- ======================================================================
-       MAIN PORTAL LAYOUT (Sidebar on Desktop + Drawer & Bottom Nav on Phone)
-       ====================================================================== -->
   <div id="appView" class="hidden min-h-screen flex flex-col lg:flex-row">
     <div id="mobileSidebarBackdrop" class="mobile-backdrop hidden lg:hidden"></div>
 
-    <!-- Left/Right Sidebar (Desktop) & Slide-Over Drawer (Mobile) -->
     <aside id="portalSidebar" class="portal-sidebar p-3.5 gap-4">
       <div class="px-1 pt-1 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -86,42 +75,25 @@
             <p class="text-[10px] font-bold tracking-wider uppercase" style="color: var(--text-muted);">ADMIN PORTAL</p>
           </div>
         </div>
-        <button id="closeMobileSidebarBtn" type="button" aria-label="Close sidebar" class="lg:hidden modal-close-btn btn-surface">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
+        <button id="closeMobileSidebarBtn" type="button" aria-label="Close sidebar" class="lg:hidden modal-close-btn btn-surface">✕</button>
       </div>
 
       <nav class="flex-1 space-y-5 overflow-y-auto">
         <div>
           <p class="section-kicker px-2.5 mb-2">لوحة التحكم</p>
           <div class="space-y-1">
-            <button class="nav-item active" data-tab="overviewTab" data-title="نظرة عامة والتشغيل">
-              <span class="nav-item-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-              </span>
-              <span class="flex-1 truncate text-right">نظرة عامة</span>
+            <button type="button" class="nav-item active" data-tab="overviewTab" data-title="نظرة عامة والتشغيل">
+              <span class="flex-1 truncate text-right">📊 نظرة عامة</span>
             </button>
-
-            <button class="nav-item" data-tab="studentsTab" data-title="إدارة وتجميع طلبات الطلاب">
-              <span class="nav-item-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              </span>
-              <span class="flex-1 truncate text-right">الطلاب والطلبات</span>
+            <button type="button" class="nav-item" data-tab="studentsTab" data-title="إدارة وتجميع طلبات الطلاب">
+              <span class="flex-1 truncate text-right">👤 الطلاب والطلبات</span>
               <span id="navStudentsBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold num" style="background: rgba(56,189,248,0.16); color: #38bdf8;">0</span>
             </button>
-
-            <button class="nav-item" data-tab="batchTab" data-title="توليد مجمّع من كشف الطلاب">
-              <span class="nav-item-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
-              </span>
-              <span class="flex-1 truncate text-right">توليد من الكشف</span>
+            <button type="button" class="nav-item" data-tab="batchTab" data-title="توليد مجمّع من كشف الطلاب">
+              <span class="flex-1 truncate text-right">🏭 توليد من الكشف</span>
             </button>
-
-            <button class="nav-item" data-tab="logsTab" data-title="سجل الطلبات والحالات">
-              <span class="nav-item-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
-              </span>
-              <span class="flex-1 truncate text-right">السجلات</span>
+            <button type="button" class="nav-item" data-tab="logsTab" data-title="سجل الطلبات والحالات">
+              <span class="flex-1 truncate text-right">📋 السجلات</span>
               <span id="navPendingBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold num" style="background: rgba(245,158,11,0.16); color: #fbbf24;">0</span>
             </button>
           </div>
@@ -130,47 +102,32 @@
         <div class="pt-2 border-t" style="border-color: var(--border-subtle);">
           <p class="section-kicker px-2.5 mb-2">الإدارة والضبط</p>
           <div class="space-y-1">
-            <button class="nav-item" data-tab="priorityTab" data-title="تحديد أولويات المقررات">
-              <span class="nav-item-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-              </span>
-              <span class="flex-1 truncate text-right">الأولويات</span>
+            <button type="button" class="nav-item" data-tab="priorityTab" data-title="تحديد أولويات المقررات">
+              <span class="flex-1 truncate text-right">🗓️ الأولويات</span>
             </button>
-
-            <button class="nav-item" data-tab="settingsTab" data-title="إعدادات النظام والأمان">
-              <span class="nav-item-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-              </span>
-              <span class="flex-1 truncate text-right">الإعدادات</span>
+            <button type="button" class="nav-item" data-tab="settingsTab" data-title="إعدادات النظام والأمان">
+              <span class="flex-1 truncate text-right">🎛️ الإعدادات</span>
             </button>
           </div>
         </div>
       </nav>
 
-      <!-- Bottom Profile / Lock Card -->
       <div class="pt-3 border-t" style="border-color: var(--border-subtle);">
         <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl" style="background: var(--bg-surface-2); border: 1px solid var(--border-subtle);">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-xs text-white shrink-0" style="background: linear-gradient(135deg, #2563eb, #06b6d4);">AD</div>
-            <div class="min-w-0">
-              <p class="text-xs font-bold truncate">مدير النظام</p>
-              <p id="sidebarStateMini" class="text-[10px] font-bold truncate" style="color: #34d399;">متصل بالشيت</p>
-            </div>
+          <div class="min-w-0">
+            <p class="text-xs font-bold truncate">مدير النظام</p>
+            <p id="sidebarStateMini" class="text-[10px] font-bold truncate" style="color: #34d399;">متصل بالشيت</p>
           </div>
-          <button id="lockAppBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold btn-danger-subtle" title="قفل التطبيق">قفل</button>
+          <button id="lockAppBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold btn-danger-subtle">قفل</button>
         </div>
       </div>
     </aside>
 
-    <!-- Main Content Area -->
     <div class="flex-1 flex flex-col min-w-0">
-      <!-- Sticky Top Header -->
       <header class="portal-header px-3.5 sm:px-5 py-2.5 border-b flex flex-col gap-2 sticky top-0 z-30" style="background: var(--bg-sidebar); border-color: var(--border-subtle);">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <button id="openMobileSidebarBtn" type="button" aria-label="Menu" class="lg:hidden btn-surface flex items-center justify-center shrink-0">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
-            </button>
+            <button id="openMobileSidebarBtn" type="button" aria-label="Menu" class="lg:hidden btn-surface flex items-center justify-center shrink-0">☰</button>
             <div class="min-w-0">
               <div class="hidden sm:flex text-[10px] font-bold uppercase tracking-wider items-center gap-1.5" style="color: var(--text-muted);">
                 <span>COVERFLOW</span>
@@ -183,24 +140,12 @@
 
           <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <span id="quotaPill" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold num" style="background: rgba(14,165,233,0.14); color: #38bdf8; border: 1px solid rgba(14,165,233,0.28);">📮 ...</span>
-
-            <button id="installAppBtn" type="button" class="header-util-btn btn-surface" title="تثبيت التطبيق على الهاتف">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
-              <span class="hidden sm:inline">تثبيت</span>
-            </button>
-
-            <button id="themeToggleBtn" type="button" class="header-util-btn btn-surface" title="تبديل المظهر">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-            </button>
-
-            <button id="refreshBtn" type="button" class="header-util-btn btn-glow-primary" title="تحديث البيانات">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-              <span class="hidden sm:inline">تحديث</span>
-            </button>
+            <button id="installAppBtn" type="button" class="header-util-btn btn-surface">📲 <span class="hidden sm:inline">تثبيت</span></button>
+            <button id="themeToggleBtn" type="button" class="header-util-btn btn-surface">🌗</button>
+            <button id="refreshBtn" type="button" class="header-util-btn btn-glow-primary">🔄 <span class="hidden sm:inline">تحديث</span></button>
           </div>
         </div>
 
-        <!-- Global Year Filter Bar (Applies across Overview, Students, Batch, Logs) -->
         <div class="flex items-center justify-between gap-2 pt-2 border-t overflow-x-auto no-scrollbar" style="border-color: var(--border-subtle);">
           <div id="globalYearSegmented" class="segmented-control shrink-0">
             <button type="button" class="segmented-btn" data-global-year="ALL">كل الفرق</button>
@@ -213,7 +158,6 @@
         </div>
       </header>
 
-      <!-- Install Banner -->
       <div id="installStrip" class="hidden px-3.5 sm:px-5 pt-3 max-w-[1440px] w-full mx-auto">
         <div class="p-3 rounded-xl flex items-center justify-between gap-2" style="background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.32);">
           <span class="text-xs font-bold" style="color: #7dd3fc;">📲 ثبّت CoverFlow على شاشة هاتفك ليعمل كتطبيق مستقل سريع</span>
@@ -221,9 +165,7 @@
         </div>
       </div>
 
-      <!-- Main Workspace -->
       <main class="p-3.5 sm:p-5 flex-1 space-y-4 sm:space-y-5 max-w-[1440px] w-full mx-auto">
-        <!-- 4 KPI Cards (2x2 on Phone, 4 columns on Desktop) -->
         <section class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5">
           <div class="kpi-card kpi-amber">
             <div class="flex items-start justify-between gap-2">
@@ -262,7 +204,6 @@
           </div>
         </section>
 
-        <!-- TAB 1: OVERVIEW -->
         <section id="overviewTab" class="tab-panel space-y-4">
           <div class="portal-card p-4 sm:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -295,7 +236,6 @@
           </div>
         </section>
 
-        <!-- TAB 2: STUDENTS & DUPLICATES -->
         <section id="studentsTab" class="tab-panel hidden space-y-4">
           <div class="filter-toolbar flex flex-wrap items-center justify-between gap-2.5">
             <div id="stuStatusChips" class="flex flex-wrap items-center gap-1.5">
@@ -305,20 +245,15 @@
               <button type="button" class="shift-btn" data-stu-filter="dup">🚫 مكرر</button>
               <button type="button" class="shift-btn" data-stu-filter="sent">✅ منجز</button>
             </div>
-
             <div class="search-input-wrap w-full sm:w-80">
-              <svg class="search-input-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="stuSearchInput" type="text" placeholder="ابحث باسم الطالب، الكود، أو الإيميل..." class="w-full px-3 py-1.5 text-xs portal-input portal-input-compact" />
             </div>
           </div>
-
           <div id="studentsCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
         </section>
 
-        <!-- TAB 3: BATCH FROM ROSTER -->
         <section id="batchTab" class="tab-panel hidden space-y-4">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <!-- Step 1: Select Students -->
             <div class="portal-card p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-sm font-bold">1. اختر الطلاب من «كشف الطلاب»</h3>
@@ -332,7 +267,6 @@
               <p id="batchSummaryCounter" class="text-xs font-extrabold num" style="color: var(--accent-cyan);">المحدد: 0 طالب × 0 مقرر = 0 غلاف</p>
             </div>
 
-            <!-- Step 2: Select Courses & Generate -->
             <div class="portal-card p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-sm font-bold">2. اختر المقررات والنموذج</h3>
@@ -364,7 +298,6 @@
             </div>
           </div>
 
-          <!-- Generated Results Box -->
           <div id="batchResultCard" class="portal-card p-4 sm:p-5 space-y-3 hidden">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-sm font-bold" style="color: #34d399;">🔗 الروابط الجاهزة بالأسماء</h3>
@@ -378,7 +311,6 @@
           </div>
         </section>
 
-        <!-- TAB 4: LOGS -->
         <section id="logsTab" class="tab-panel hidden space-y-4">
           <div class="filter-toolbar flex flex-wrap items-center justify-between gap-2.5">
             <div id="logStatusChips" class="flex flex-wrap items-center gap-1.5">
@@ -389,13 +321,10 @@
               <button type="button" class="shift-btn" data-log-filter="failed">❌ فاشل</button>
               <button type="button" class="shift-btn" data-log-filter="cancelled">🚫 ملغي</button>
             </div>
-
             <div class="search-input-wrap w-full sm:w-80">
-              <svg class="search-input-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="logSearchInput" type="text" placeholder="ابحث برقم الصف، الاسم، المقرر، أو الإيميل..." class="w-full px-3 py-1.5 text-xs portal-input portal-input-compact" />
             </div>
           </div>
-
           <div class="table-wrap">
             <table class="meti-table">
               <thead>
@@ -412,7 +341,6 @@
           </div>
         </section>
 
-        <!-- TAB 5: PRIORITY -->
         <section id="priorityTab" class="tab-panel hidden space-y-4">
           <div class="portal-card p-4 sm:p-5 space-y-4 max-w-xl">
             <div>
@@ -441,7 +369,6 @@
           </div>
         </section>
 
-        <!-- TAB 6: SETTINGS -->
         <section id="settingsTab" class="tab-panel hidden space-y-4">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="portal-card p-4 sm:p-5 space-y-3">
@@ -472,33 +399,31 @@
       </main>
     </div>
 
-    <!-- Native-App Mobile Bottom Navigation Bar (< 1024px) -->
     <nav id="mobileBottomNav" class="mobile-bottom-nav lg:hidden" aria-label="Mobile Quick Navigation">
       <button type="button" class="mobile-nav-btn active" data-mobile-nav="overviewTab">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>📊</span>
         <span>الرئيسية</span>
       </button>
       <button type="button" class="mobile-nav-btn" data-mobile-nav="studentsTab">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span>👤</span>
         <span>الطلاب</span>
       </button>
       <button type="button" class="mobile-nav-btn" data-mobile-nav="batchTab">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+        <span>🏭</span>
         <span>من الكشف</span>
       </button>
       <button type="button" class="mobile-nav-btn relative" data-mobile-nav="logsTab">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
+        <span>📋</span>
         <span>السجلات</span>
         <span id="mobileLogsBadge" class="mobile-nav-badge hidden num">0</span>
       </button>
       <button id="mobileNavMoreBtn" type="button" class="mobile-nav-btn">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        <span>☰</span>
         <span>المزيد</span>
       </button>
     </nav>
   </div>
 
-  <!-- STUDENT DETAIL MODAL (Clean mobile & desktop modal just like QC Detail Modal) -->
   <div id="studentDetailModal" class="modal-backdrop hidden">
     <div class="modal-card p-5 sm:p-6 space-y-4">
       <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border-subtle);">
@@ -506,9 +431,7 @@
           <h3 id="modalStuName" class="text-base sm:text-lg font-extrabold tracking-tight truncate"></h3>
           <p id="modalStuMeta" class="text-xs mt-0.5 num" style="color: var(--text-secondary);"></p>
         </div>
-        <button id="closeStuModalBtn" type="button" aria-label="Close" class="modal-close-btn btn-surface">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
+        <button id="closeStuModalBtn" type="button" class="modal-close-btn btn-surface">✕</button>
       </div>
 
       <div>
@@ -552,7 +475,6 @@
     </div>
   </div>
 
-  <!-- INSTALL APP GUIDE MODAL -->
   <div id="installAppModal" class="modal-backdrop hidden">
     <div class="modal-card w-full max-w-md p-6 space-y-4">
       <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border-subtle);">
@@ -579,7 +501,6 @@
     </div>
   </div>
 
-  <!-- LOADING OVERLAY & TOAST -->
   <div id="loadingOverlay" class="modal-backdrop hidden" style="z-index: 3000;">
     <div class="portal-card p-6 flex flex-col items-center gap-3 text-center max-w-xs">
       <div class="w-9 h-9 rounded-full border-4 border-sky-500/30 border-t-sky-400 animate-spin"></div>
@@ -589,6 +510,6 @@
 
   <div id="toastBox" class="toast-box hidden"></div>
 
-  <script src="./app.js?v=3"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>

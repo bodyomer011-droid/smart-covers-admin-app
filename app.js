@@ -26,10 +26,14 @@ function esc(s) {
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function normAr(s) {
+function toEngDigits(s) {
   return String(s == null ? '' : s)
     .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
-    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776))
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
+}
+
+function normAr(s) {
+  return toEngDigits(s)
     .trim().toLowerCase()
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
@@ -51,7 +55,7 @@ function showToast(msg, ok = true) {
   box.textContent = msg;
   box.className = 'toast-box ' + (ok ? 'ok' : 'err');
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+  window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3400);
 }
 
 function setLoading(show, text = 'جاري المزامنة...') {
@@ -60,13 +64,23 @@ function setLoading(show, text = 'جاري المزامنة...') {
   ov.classList.toggle('hidden', !show);
 }
 
-// Theme
+function showAuthError(msg) {
+  const errBox = document.getElementById('authError');
+  errBox.textContent = msg;
+  errBox.classList.remove('hidden');
+}
+
+function hideAuthError() {
+  const errBox = document.getElementById('authError');
+  errBox.textContent = '';
+  errBox.classList.add('hidden');
+}
+
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   localStorage.setItem(STORAGE_KEYS.THEME, theme);
 }
 
-// Navigation & Drawer
 function switchTab(tabId) {
   activeTab = tabId;
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
@@ -99,35 +113,51 @@ function closeMobileSidebar() {
   document.getElementById('mobileSidebarBackdrop').classList.add('hidden');
 }
 
-// Global Year Filter
 function setGlobalYear(yr) {
   GLOBAL_YEAR = yr;
   localStorage.setItem(STORAGE_KEYS.YEAR, yr);
   document.getElementById('breadcrumbYear').textContent = yr === 'ALL' ? 'كل الفرق الدراسية' : yr;
-
   document.querySelectorAll('[data-global-year]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.globalYear === yr);
   });
-
   if (STATE) renderAll(STATE);
 }
 
-// Backend Fetch
 async function callBackend(action, payload = {}) {
-  if (!API_URL) throw new Error('لم يتم ضبط رابط السيرفر (/exec)');
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({
-      action: action,
-      auth: { pin: PIN },
-      payload: payload
-    })
-  });
-  if (!res.ok) throw new Error('خطأ في الاتصال بالسيرفر (' + res.status + ')');
-  const json = await res.json();
-  if (!json.ok) throw new Error(json.error || 'فشلت العملية');
-  return json.data;
+  if (!API_URL) throw new Error('يرجى إدخال رابط السيرفر (/exec)');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: action,
+        auth: { pin: PIN },
+        payload: payload
+      })
+    });
+    const rawText = await res.text();
+    let json;
+    try {
+      json = JSON.parse(rawText);
+    } catch (parseErr) {
+      throw new Error('استجابة السيرفر غير صالحة (تأكد أن النشر Anyone و doPost مفعّلة).');
+    }
+    if (!res.ok || !json.ok) {
+      throw new Error(json.error || 'فشل التحقق من السيرفر');
+    }
+    return json.data;
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('انتهت مهلة الاتصال بالسيرفر، أعد المحاولة.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function syncState(silent = false) {
@@ -144,7 +174,6 @@ async function syncState(silent = false) {
   }
 }
 
-// Filtering helpers by GLOBAL_YEAR
 function matchGlobalYear(rowYear) {
   if (GLOBAL_YEAR === 'ALL') return true;
   return normYearLabel(rowYear) === GLOBAL_YEAR;
@@ -166,7 +195,7 @@ function getYearFilteredRoster() {
 }
 
 function renderAll(state) {
-  if (!state) return;
+  if (!state || !state.dashboard) return;
   STATE = state;
   try { localStorage.setItem(STORAGE_KEYS.CACHE_STATE, JSON.stringify(state)); } catch (e) {}
 
@@ -174,7 +203,6 @@ function renderAll(state) {
   const yrLogs = getYearFilteredLogs();
   const yrStudents = getYearFilteredStudents();
 
-  // Year-scoped KPIs
   const pendingCount = GLOBAL_YEAR === 'ALL' ? d.pending : yrLogs.filter(r => r.isPending).length;
   const sentCount = GLOBAL_YEAR === 'ALL' ? d.sentTotal : yrLogs.filter(r => r.isSent).length;
   const dupCount = GLOBAL_YEAR === 'ALL' ? d.cancelledTotal : yrLogs.filter(r => r.isCancelled || r.isDupCandidate).length;
@@ -210,7 +238,6 @@ function renderAll(state) {
   document.getElementById('btnOverrideRun').textContent = '🚀 إرسال المحدد (' + d.overrideCount + ')';
   const trigBtn = document.getElementById('btnTriggerToggle');
   trigBtn.textContent = d.triggerActive ? '⛔ إيقاف التشغيل كل 10 د' : '⏱️ تفعيل التشغيل كل 10 د';
-
   document.getElementById('sheetExternalLink').href = state.sheetUrl || '#';
 
   renderOverviewCourses();
@@ -226,7 +253,6 @@ function renderAll(state) {
   }
 }
 
-// 1. Overview Courses
 function renderOverviewCourses() {
   const box = document.getElementById('overviewCoursesList');
   const yrLogs = getYearFilteredLogs();
@@ -267,7 +293,7 @@ function jumpPriority(courseName) {
 async function runQuick(cmd, msg) {
   setLoading(true, msg);
   try {
-    const res = await callBackend('quickRun', { cmd: cmd });
+    const res = await callBackend('quickRun', { cmd });
     if (res.state) renderAll(res.state);
     showToast(res.message || 'تم التنفيذ', true);
   } catch (err) {
@@ -282,7 +308,6 @@ function toggleTrigger() {
   runQuick(cmd, 'جاري تحديث المشغّل التلقائي...');
 }
 
-// 2. Students Grid & Modal
 function renderStudentsGrid() {
   const grid = document.getElementById('studentsCardsGrid');
   if (!STATE) return;
@@ -336,8 +361,7 @@ function openStudentModal(stuId, silentRefresh = false) {
     document.getElementById('modalStuLinksResult').classList.add('hidden');
   }
 
-  const items = stu.items || [];
-  document.getElementById('modalStuCoursesList').innerHTML = items.map(it => {
+  document.getElementById('modalStuCoursesList').innerHTML = (stu.items || []).map(it => {
     const chk = !it.isCancelled && !it.isDupCandidate && (stu.pendingCount > 0 ? !it.isSent : true);
     return '<label class="flex items-start gap-2.5 p-2.5 rounded-xl cursor-pointer" style="background:var(--bg-surface-2);border:1px solid var(--border-subtle);">' +
       '<input type="checkbox" class="modal-stu-cb mt-0.5 accent-sky-500" value="' + it.rowNum + '" ' + (chk ? 'checked' : '') + ' onchange="updateModalStuPlan()" />' +
@@ -366,8 +390,7 @@ function modalSelectCourses(mode) {
     if (mode === 'all') cb.checked = true;
     else if (mode === 'none') cb.checked = false;
     else if (mode === 'pending') {
-      const txt = cb.closest('label').textContent;
-      cb.checked = txt.indexOf('في الانتظار') !== -1;
+      cb.checked = cb.closest('label').textContent.indexOf('في الانتظار') !== -1;
     }
   });
   updateModalStuPlan();
@@ -390,11 +413,11 @@ async function execStudentModalAction(type) {
   setLoading(true, 'جاري تنفيذ الإجراء...');
   try {
     const res = await callBackend('studentAction', {
-      type: type,
+      type,
       data: {
         studentId: activeModalStudentId,
-        rowNums: rowNums,
-        email: email,
+        rowNums,
+        email,
         updateEmail: Boolean(email),
         markDone: type === 'prepareLinks',
         sendFirstNow: type === 'scheduleQueue'
@@ -423,7 +446,6 @@ function copyModalStuLinks() {
   navigator.clipboard.writeText(val).then(() => showToast('تم نسخ الروابط', true));
 }
 
-// 3. Batch From Roster
 function getFilteredRosterForPicker() {
   const q = document.getElementById('batchStuSearch').value.trim().toLowerCase();
   return getYearFilteredRoster().filter(s => {
@@ -540,12 +562,7 @@ async function generateBatchNow() {
   setLoading(true, 'جاري إنشاء الأغلفة واستخراج الروابط (' + (chosenStudents.length * chosenCourses.length) + ')...');
   try {
     const res = await callBackend('generateRosterBatch', {
-      data: {
-        students: chosenStudents,
-        courses: chosenCourses,
-        model: model,
-        saveToLogs: saveToLogs
-      }
+      data: { students: chosenStudents, courses: chosenCourses, model, saveToLogs }
     });
     if (res.state) renderAll(res.state);
     showToast(res.message || 'تم التوليد بنجاح', res.ok !== false);
@@ -580,7 +597,6 @@ function copyBatchLinks() {
   navigator.clipboard.writeText(val).then(() => showToast('تم نسخ الروابط بالأسماء', true));
 }
 
-// 4. Logs Table
 function renderLogsTable() {
   const tbody = document.getElementById('logsTableBody');
   if (!STATE) return;
@@ -622,7 +638,7 @@ function renderLogsTable() {
 async function doRowAction(rowNum, type) {
   setLoading(true, 'جاري تنفيذ إجراء الصف #' + rowNum + '...');
   try {
-    const res = await callBackend('rowAction', { type: type, data: { rowNum: rowNum } });
+    const res = await callBackend('rowAction', { type, data: { rowNum } });
     if (res.state) renderAll(res.state);
     showToast(res.message || 'تم التنفيذ', true);
   } catch (err) {
@@ -632,12 +648,10 @@ async function doRowAction(rowNum, type) {
   }
 }
 
-// 5. Priority
 function renderPrioritySelect() {
   const sel = document.getElementById('prioCourseSelect');
-  const yrLogs = getYearFilteredLogs();
   const map = {};
-  yrLogs.forEach(r => {
+  getYearFilteredLogs().forEach(r => {
     if (r.isPending && r.course) map[r.course] = (map[r.course] || 0) + 1;
   });
   const list = Object.keys(map);
@@ -659,7 +673,7 @@ async function submitPriority() {
   try {
     const res = await callBackend('applyPriority', { data: { course, dateStr, sendNow, executeNow } });
     if (res.state) renderAll(res.state);
-    showToast(res.message || 'تم تطبيق الأولوية', true);
+    showToast(res.message || 'تم التطبيق', true);
   } catch (err) {
     showToast(err.message, false);
   } finally {
@@ -667,7 +681,6 @@ async function submitPriority() {
   }
 }
 
-// 6. Settings
 function renderSettingsFields() {
   const s = STATE.settings;
   const m = STATE.optionsMeta;
@@ -713,7 +726,7 @@ async function saveSettings() {
 }
 
 async function changePin() {
-  const newPin = document.getElementById('newPinInput').value.trim();
+  const newPin = toEngDigits(document.getElementById('newPinInput').value).trim();
   if (newPin.length < 4) { showToast('الرمز يجب أن يكون 4 خانات على الأقل', false); return; }
   setLoading(true, 'جاري تحديث الرمز...');
   try {
@@ -729,14 +742,11 @@ async function changePin() {
   }
 }
 
-// Install PWA Modal
 function openInstallModal() {
-  const btn = document.getElementById('nativeInstallTriggerBtn');
-  btn.classList.toggle('hidden', !deferredInstallPrompt);
+  document.getElementById('nativeInstallTriggerBtn').classList.toggle('hidden', !deferredInstallPrompt);
   document.getElementById('installAppModal').classList.remove('hidden');
 }
 
-// Event Bindings & Boot
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredInstallPrompt = e;
@@ -744,24 +754,16 @@ window.addEventListener('beforeinstallprompt', e => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Theme init
-  const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
-  applyTheme(savedTheme);
-
+  applyTheme(localStorage.getItem(STORAGE_KEYS.THEME) || 'dark');
   document.getElementById('themeToggleBtn').addEventListener('click', () => {
-    const cur = document.documentElement.getAttribute('data-theme');
-    applyTheme(cur === 'dark' ? 'light' : 'dark');
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   });
 
-  // Global Year init
-  const savedYear = localStorage.getItem(STORAGE_KEYS.YEAR) || 'الفرقة الثالثة';
-  setGlobalYear(savedYear);
-
+  setGlobalYear(localStorage.getItem(STORAGE_KEYS.YEAR) || 'الفرقة الثالثة');
   document.querySelectorAll('[data-global-year]').forEach(btn => {
     btn.addEventListener('click', () => setGlobalYear(btn.dataset.globalYear));
   });
 
-  // Sidebar & Mobile Nav
   document.querySelectorAll('.nav-item').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
@@ -774,7 +776,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('closeMobileSidebarBtn').addEventListener('click', closeMobileSidebar);
   document.getElementById('mobileSidebarBackdrop').addEventListener('click', closeMobileSidebar);
 
-  // KPI shortcut
   document.getElementById('kpiDupCard').addEventListener('click', () => {
     stuStatusFilter = 'dup';
     document.querySelectorAll('#stuStatusChips .shift-btn').forEach(b => b.classList.toggle('active', b.dataset.stuFilter === 'dup'));
@@ -782,7 +783,6 @@ document.addEventListener('DOMContentLoaded', () => {
     renderStudentsGrid();
   });
 
-  // Filters
   document.querySelectorAll('#stuStatusChips .shift-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       stuStatusFilter = btn.dataset.stuFilter;
@@ -806,7 +806,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('batchStuSearch').addEventListener('input', renderRosterPicker);
   document.getElementById('batchCourseSearch').addEventListener('input', renderCoursePicker);
 
-  // Modals & Header Actions
   document.getElementById('closeStuModalBtn').addEventListener('click', closeStudentModal);
   document.getElementById('studentDetailModal').addEventListener('click', e => {
     if (e.target.id === 'studentDetailModal') closeStudentModal();
@@ -833,20 +832,30 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('authView').classList.remove('hidden');
   });
 
-  // Auth Form
   const savedUrl = localStorage.getItem(STORAGE_KEYS.API_URL) || DEFAULT_API_URL;
-  const savedPin = localStorage.getItem(STORAGE_KEYS.PIN) || '';
+  const savedPin = toEngDigits(localStorage.getItem(STORAGE_KEYS.PIN) || '').trim();
   document.getElementById('apiUrlInput').value = savedUrl;
 
   document.getElementById('authForm').addEventListener('submit', async e => {
     e.preventDefault();
+    hideAuthError();
+
     const url = document.getElementById('apiUrlInput').value.trim();
-    const pin = document.getElementById('pinInput').value.trim();
-    if (!url || !pin) return;
+    const pin = toEngDigits(document.getElementById('pinInput').value).trim();
+
+    if (!url || url.indexOf('http') !== 0) {
+      showAuthError('يرجى إدخال رابط Apps Script صحيح ينتهي بـ /exec.');
+      return;
+    }
+    if (!pin) {
+      showAuthError('يرجى إدخال رمز الدخول السري (PIN).');
+      return;
+    }
+
     API_URL = url;
     PIN = pin;
-    document.getElementById('authError').classList.add('hidden');
     setLoading(true, 'جاري التحقق ومزامنة الشيت...');
+
     try {
       const state = await callBackend('verifyAndLoad', {});
       localStorage.setItem(STORAGE_KEYS.API_URL, API_URL);
@@ -854,17 +863,14 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('authView').classList.add('hidden');
       document.getElementById('appView').classList.remove('hidden');
       renderAll(state);
-      showToast('تم الدخول بنجاح', true);
+      showToast('تم الدخول ومزامنة البيانات', true);
     } catch (err) {
-      const errBox = document.getElementById('authError');
-      errBox.textContent = err.message;
-      errBox.classList.remove('hidden');
+      showAuthError('❌ ' + (err.message || 'تعذر تسجيل الدخول'));
     } finally {
       setLoading(false);
     }
   });
 
-  // Auto-login if saved
   if (savedUrl && savedPin) {
     API_URL = savedUrl;
     PIN = savedPin;
@@ -880,3 +886,4 @@ document.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+});

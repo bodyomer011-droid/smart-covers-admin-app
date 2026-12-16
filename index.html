@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0A192F">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,86 +23,225 @@
       --border: #E2E8F0;
       --text: #0F172A;
       --muted: #64748B;
+      --nav-h: 62px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: var(--surface); color: var(--text); min-height: 100vh; padding-bottom: 80px; font-size: 13.5px; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
 
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    body {
+      background: var(--surface);
+      color: var(--text);
+      min-height: 100dvh;
+      padding-bottom: calc(var(--nav-h) + 18px + env(safe-area-inset-bottom));
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    /* شاشة الدخول */
     .auth-screen {
-      position: fixed; inset: 0; z-index: 2000;
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
       background: linear-gradient(155deg, #0A192F 0%, #1E3A8A 100%);
-      display: flex; align-items: center; justify-content: center; padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
     .auth-screen.hidden { display: none; }
     .auth-card {
-      background: #fff; width: 100%; max-width: 390px; border-radius: 20px;
-      padding: 26px 22px; box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+      background: #fff;
+      width: 100%;
+      max-width: 350px;
+      border-radius: 18px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
     }
-    .auth-card h1 { font-size: 19px; font-weight: 800; color: var(--bg-dark); text-align: center; }
-    .auth-card .sub { font-size: 12px; color: var(--muted); text-align: center; margin: 4px 0 16px; }
+    .auth-card h1 { font-size: 17px; font-weight: 800; color: var(--bg-dark); text-align: center; }
+    .auth-card .sub { font-size: 11.5px; color: var(--muted); text-align: center; margin: 3px 0 14px; }
     .pin-input {
-      width: 100%; padding: 12px; font-size: 19px; font-weight: 800; text-align: center;
-      letter-spacing: 5px; border: 2px solid #CBD5E1; border-radius: 12px; margin-bottom: 10px; outline: none;
+      width: 100%;
+      padding: 10px;
+      font-size: 17px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 5px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      outline: none;
     }
     .pin-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.14); }
-    .auth-err { color: var(--danger); font-size: 12px; font-weight: 700; text-align: center; min-height: 18px; margin-top: 8px; }
+    .auth-err { color: var(--danger); font-size: 11.5px; font-weight: 700; text-align: center; min-height: 16px; margin-top: 6px; }
 
+    /* الهيدر */
     .top-bar {
-      position: sticky; top: 0; z-index: 120;
+      position: sticky;
+      top: 0;
+      z-index: 400;
       background: linear-gradient(135deg, #0A192F 0%, #1E3A8A 100%);
-      color: #fff; padding: 11px 14px; box-shadow: 0 4px 16px rgba(10, 25, 47, 0.22);
+      color: #fff;
+      padding: 9px 12px;
+      box-shadow: 0 3px 12px rgba(10, 25, 47, 0.2);
     }
-    .top-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; }
-    .badge-net { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: rgba(16,185,129,0.2); color: #A7F3D0; font-weight: 700; }
-    .badge-net.offline { background: rgba(225,29,72,0.25); color: #FECDD3; }
-    .top-btns { display: flex; gap: 6px; }
+    .top-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .badge-net {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(16,185,129,0.22);
+      color: #A7F3D0;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-net.offline { background: rgba(225,29,72,0.28); color: #FECDD3; }
+    .top-btns { display: flex; gap: 5px; flex-shrink: 0; }
     .top-btn {
-      background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22);
-      border-radius: 9px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
     }
     .top-btn:active { transform: scale(0.96); }
 
-    .install-strip { max-width: 980px; margin: 10px auto 0; padding: 0 12px; display: none; }
+    /* بانر ومودال التثبيت */
+    .install-strip { max-width: 960px; margin: 8px auto 0; padding: 0 10px; display: none; }
     .install-strip.show { display: block; }
     .install-banner {
-      background: #EFF6FF; border: 1.5px solid #93C5FD; border-radius: 13px;
-      padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #EFF6FF;
+      border: 1px solid #93C5FD;
+      border-radius: 11px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(10,25,47,0.65); z-index: 2600;
-      display: none; align-items: center; justify-content: center; padding: 18px;
+      position: fixed;
+      inset: 0;
+      background: rgba(10,25,47,0.65);
+      z-index: 2600;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      background: #fff; width: 100%; max-width: 420px; border-radius: 18px; padding: 20px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+      background: #fff;
+      width: 100%;
+      max-width: 380px;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
     }
 
-    .wrap { max-width: 980px; margin: 0 auto; padding: 12px; }
-    .view { display: none; animation: fade .18s ease; }
+    /* الحاوية والتبويبات */
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px;
+      min-width: 0;
+    }
+    .view { display: none; animation: fade .16s ease; min-width: 0; }
     .view.active { display: block; }
-    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 15px;
-      padding: 13px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 11px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+      min-width: 0;
     }
-    .card-title { font-size: 13.5px; font-weight: 800; color: var(--primary); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .card-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
 
-    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    @media (max-width: 420px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
-    .stat { background: #fff; border: 1px solid var(--border); border-radius: 13px; padding: 11px; text-align: center; }
-    .stat .num { font-size: 20px; font-weight: 800; }
-    .stat .lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .stat {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 6px;
+      text-align: center;
+      min-width: 0;
+    }
+    .stat .num { font-size: 17px; font-weight: 800; line-height: 1.2; }
+    .stat .lbl { font-size: 10.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    @media (max-width: 460px) {
+      .grid-2 { grid-template-columns: minmax(0, 1fr); }
+    }
 
     .btn {
-      width: 100%; padding: 10px 13px; border: none; border-radius: 11px; font-size: 12.5px; font-weight: 800;
-      cursor: pointer; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      text-decoration: none; transition: .15s;
+      width: 100%;
+      padding: 8px 11px;
+      border: none;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-decoration: none;
+      transition: .14s;
+      min-width: 0;
     }
     .btn:active { transform: scale(0.98); }
     .btn-blue { background: linear-gradient(135deg, #1E3A8A, #2563EB); }
@@ -110,34 +249,65 @@
     .btn-green { background: linear-gradient(135deg, #15803D, #16A34A); }
     .btn-amber { background: linear-gradient(135deg, #B45309, #D97706); }
     .btn-cyan { background: linear-gradient(135deg, #0369A1, #0EA5E9); }
-    .btn-light { background: #F8FAFC; color: var(--text); border: 1.5px solid #CBD5E1; }
+    .btn-light { background: #F8FAFC; color: var(--text); border: 1px solid #CBD5E1; }
 
     .field, select {
-      width: 100%; padding: 10px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px;
-      font-size: 13px; font-weight: 600; background: #fff; color: var(--text); outline: none;
+      width: 100%;
+      padding: 8px 10px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      min-width: 0;
     }
-    .field:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    .field:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,0.12); }
 
-    .chips { display: flex; gap: 6px; overflow-x: auto; margin: 8px 0; padding-bottom: 3px; }
+    .chips {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      margin: 7px 0;
+      padding-bottom: 3px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
     .chip {
-      padding: 6px 12px; border-radius: 99px; border: 1px solid #CBD5E1; background: #fff;
-      color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      padding: 5px 10px;
+      border-radius: 99px;
+      border: 1px solid #CBD5E1;
+      background: #fff;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    .stu-layout { display: grid; grid-template-columns: 310px 1fr; gap: 12px; align-items: start; }
+    .stu-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px; align-items: start; }
     @media (max-width: 800px) {
       .stu-layout { display: block; }
       .stu-layout.open .stu-list { display: none; }
       .stu-layout:not(.open) .stu-detail { display: none; }
     }
-    .back-btn { display: none; margin-bottom: 10px; }
+    .back-btn { display: none; margin-bottom: 8px; }
     @media (max-width: 800px) { .back-btn { display: inline-flex; } }
 
-    .stu-card { background: #fff; border: 1.5px solid var(--border); border-radius: 12px; padding: 11px; margin-bottom: 8px; cursor: pointer; }
+    .stu-card {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 10px;
+      margin-bottom: 7px;
+      cursor: pointer;
+    }
     .stu-card.active { border-color: var(--accent); background: #EFF6FF; }
-    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-    .tag { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .tag { font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 700; }
     .t-ok { background: #DCFCE7; color: #166534; }
     .t-warn { background: #FEF3C7; color: #92400E; }
     .t-err { background: #FFE4E6; color: #9F1239; }
@@ -145,49 +315,107 @@
     .t-muted { background: #F1F5F9; color: #475569; }
 
     .course-item {
-      display: flex; gap: 10px; align-items: flex-start; padding: 10px;
-      border: 1px solid var(--border); border-radius: 11px; margin-bottom: 7px; background: #fff;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 8px 9px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 6px;
+      background: #fff;
     }
-    .course-item input[type="checkbox"] { width: 19px; height: 19px; margin-top: 2px; accent-color: var(--accent); }
+    .course-item input[type="checkbox"] { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
 
-    .calc-box { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 12px; padding: 11px; margin-top: 10px; }
-    .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 7px; }
-    .calc-cell { background: #fff; border: 1px solid #DBEAFE; border-radius: 9px; padding: 8px 10px; }
-    .calc-cell .v { font-size: 14px; font-weight: 800; color: var(--danger); }
-    .calc-cell .l { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .calc-box { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 11px; padding: 9px 10px; margin-top: 8px; }
+    .calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+    .calc-cell { background: #fff; border: 1px solid #DBEAFE; border-radius: 8px; padding: 7px 8px; }
+    .calc-cell .v { font-size: 12.5px; font-weight: 800; color: var(--danger); }
+    .calc-cell .l { font-size: 10px; color: var(--muted); font-weight: 700; }
 
-    .log-item { background: #fff; border: 1px solid var(--border); border-radius: 13px; padding: 12px; margin-bottom: 8px; }
-    .log-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #E2E8F0; }
+    .log-item { background: #fff; border: 1px solid var(--border); border-radius: 11px; padding: 10px; margin-bottom: 7px; }
+    .log-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; padding-top: 7px; border-top: 1px dashed #E2E8F0; }
     .mini-btn {
-      padding: 5px 10px; border-radius: 8px; border: 1px solid #CBD5E1; background: #F8FAFC;
-      font-size: 11.5px; font-weight: 700; cursor: pointer; color: var(--text); text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      text-decoration: none;
     }
 
+    /* شريط التنقل السفلي الثابت */
     .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 150;
-      background: #fff; border-top: 1px solid #CBD5E1;
-      display: flex; justify-content: space-around;
-      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      min-height: var(--nav-h);
+      z-index: 900;
+      background: #ffffff;
+      border-top: 1px solid #CBD5E1;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.08);
+      transform: translateZ(0);
     }
     .nav-btn {
-      flex: 1; max-width: 140px; border: none; background: transparent; color: var(--muted);
-      display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px;
-      border-radius: 10px; cursor: pointer; font-size: 11px; font-weight: 700;
+      flex: 1;
+      max-width: 130px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: 4px 2px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 0;
     }
+    .nav-btn span:first-child { font-size: 15px; line-height: 1.1; }
     .nav-btn.active { color: var(--accent); background: #EFF6FF; font-weight: 800; }
 
     .loading {
-      position: fixed; inset: 0; background: rgba(10,25,47,0.62); z-index: 3000;
-      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; color: #fff;
+      position: fixed;
+      inset: 0;
+      background: rgba(10,25,47,0.62);
+      z-index: 3000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      color: #fff;
     }
     .loading.show { display: flex; }
-    .spinner { width: 38px; height: 38px; border: 4px solid rgba(255,255,255,0.25); border-top-color: #38BDF8; border-radius: 50%; animation: spin .75s linear infinite; }
+    .spinner { width: 34px; height: 34px; border: 3.5px solid rgba(255,255,255,0.25); border-top-color: #38BDF8; border-radius: 50%; animation: spin .75s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     .toast {
-      position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-130px);
-      background: var(--bg-dark); color: #fff; padding: 10px 16px; border-radius: 12px;
-      font-size: 12.5px; font-weight: 700; z-index: 3500; transition: .28s; max-width: 92%; text-align: center;
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-130px);
+      background: var(--bg-dark);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      z-index: 3500;
+      transition: .25s;
+      max-width: 92%;
+      text-align: center;
     }
     .toast.show { transform: translateX(-50%) translateY(0); }
     .toast.ok { background: #15803D; }
@@ -198,15 +426,15 @@
 
   <div class="auth-screen" id="authScreen">
     <div class="auth-card">
-      <div style="font-size:38px;text-align:center;margin-bottom:6px;">⚡</div>
+      <div style="font-size:32px;text-align:center;margin-bottom:4px;">⚡</div>
       <h1>CoverFlow Admin</h1>
       <div class="sub">ربط مباشر مع Google Sheets وتطبيق الموبايل</div>
       <form onsubmit="handleAuthSubmit(event)">
-        <label style="font-size:11.5px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">رابط Apps Script Web App (/exec)</label>
-        <input type="url" class="field" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:10px;" required>
-        <label style="font-size:11.5px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">رمز الدخول السري (PIN)</label>
+        <label style="font-size:11px;font-weight:700;color:#334155;display:block;margin-bottom:3px;">رابط Apps Script Web App (/exec)</label>
+        <input type="url" class="field" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:8px;" required>
+        <label style="font-size:11px;font-weight:700;color:#334155;display:block;margin-bottom:3px;">رمز الدخول السري (PIN)</label>
         <input type="password" inputmode="numeric" class="pin-input" id="pinInput" placeholder="••••" required>
-        <button type="submit" class="btn btn-blue" style="padding:12px;">🔓 دخول ومزامنة البيانات</button>
+        <button type="submit" class="btn btn-blue" style="padding:10px;">🔓 دخول ومزامنة البيانات</button>
       </form>
       <div class="auth-err" id="authErr"></div>
     </div>
@@ -218,7 +446,7 @@
         <span>📲 تثبيت CoverFlow على جهازك</span>
         <button class="mini-btn" onclick="closeInstallModal()">✕</button>
       </div>
-      <p style="font-size:12.5px;color:#334155;line-height:1.75;margin-bottom:12px;" id="installGuideText">
+      <p style="font-size:11.5px;color:#334155;line-height:1.7;margin-bottom:10px;" id="installGuideText">
         ثبّت التطبيق على الشاشة الرئيسية ليفتح كأبلكيشن مستقل بسرعة عالية ويدعم العمل دون إنترنت لملفات الواجهة.
       </p>
       <div class="grid-2">
@@ -230,7 +458,7 @@
 
   <div class="loading" id="loading">
     <div class="spinner"></div>
-    <div id="loadingText" style="font-weight:700;">جاري المزامنة...</div>
+    <div id="loadingText" style="font-weight:700;font-size:12px;">جاري المزامنة...</div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -252,7 +480,7 @@
 
   <div class="install-strip" id="installStrip">
     <div class="install-banner">
-      <span style="font-size:12px;font-weight:700;color:#1E3A8A;">📲 يمكنك تثبيت التطبيق على شاشة الموبايل الرئيسية الآن</span>
+      <span style="font-size:11px;font-weight:700;color:#1E3A8A;">📲 يمكنك تثبيت التطبيق على شاشة الموبايل الرئيسية الآن</span>
       <button class="mini-btn" style="background:#2563EB;color:#fff;border:none;" onclick="openInstallModal()">تثبيت</button>
     </div>
   </div>
@@ -262,8 +490,8 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
           <div>
-            <div style="font-size:11px;color:var(--muted);font-weight:700;">حالة التشغيل الحالية</div>
-            <div id="stateLabel" style="font-size:15px;font-weight:800;color:var(--primary);">—</div>
+            <div style="font-size:10.5px;color:var(--muted);font-weight:700;">حالة التشغيل الحالية</div>
+            <div id="stateLabel" style="font-size:13.5px;font-weight:800;color:var(--primary);">—</div>
           </div>
           <span class="tag t-info" id="triggerLabel">التلقائي: —</span>
         </div>
@@ -291,7 +519,7 @@
       </div>
 
       <div class="card">
-        <div class="card-title"><span>📚 المقررات المعلقة</span><small style="color:var(--muted);">اضغط لتحديد الأولوية</small></div>
+        <div class="card-title"><span>📚 المقررات المعلقة</span><small style="color:var(--muted);font-size:10.5px;">اضغط لتحديد الأولوية</small></div>
         <div id="homeCoursesBox"></div>
       </div>
     </section>
@@ -299,8 +527,8 @@
     <section class="view" id="view-students">
       <div class="stu-layout" id="stuLayout">
         <div class="stu-list">
-          <div class="card" style="padding:11px;">
-            <select id="stuYear" onchange="renderStudents()" style="margin-bottom:8px;">
+          <div class="card" style="padding:9px;">
+            <select id="stuYear" onchange="renderStudents()" style="margin-bottom:6px;">
               <option value="">🎓 كل الفرق الدراسية</option>
               <option value="الفرقة الأولى">الفرقة الأولى</option>
               <option value="الفرقة الثانية">الفرقة الثانية</option>
@@ -313,13 +541,13 @@
               <button class="chip" onclick="setStuFilter('pending', this)">⏳ معلّق</button>
               <button class="chip" onclick="setStuFilter('dup', this)">🚫 مكرر</button>
             </div>
-            <div id="stuCountBar" style="font-size:11.5px;font-weight:700;color:var(--primary);text-align:center;"></div>
+            <div id="stuCountBar" style="font-size:11px;font-weight:700;color:var(--primary);text-align:center;"></div>
           </div>
           <div id="stuCardsBox"></div>
         </div>
 
         <div class="stu-detail" id="stuDetailBox">
-          <div class="card" style="text-align:center;color:var(--muted);padding:32px;">اختر طالباً لعرض مقرراته وحاسبة الجدولة</div>
+          <div class="card" style="text-align:center;color:var(--muted);padding:24px;">اختر طالباً لعرض مقرراته وحاسبة الجدولة</div>
         </div>
       </div>
     </section>
@@ -341,18 +569,18 @@
     <section class="view" id="view-priority">
       <div class="card">
         <div class="card-title">🗓️ تحديد أولوية مقرر</div>
-        <div style="margin-bottom:10px;">
-          <label style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">المقرر المعلق</label>
+        <div style="margin-bottom:8px;">
+          <label style="font-weight:700;font-size:11.5px;display:block;margin-bottom:3px;">المقرر المعلق</label>
           <select id="prioCourse"></select>
         </div>
-        <div style="margin-bottom:10px;">
-          <label style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">موعد التسليم الجديد</label>
+        <div style="margin-bottom:8px;">
+          <label style="font-weight:700;font-size:11.5px;display:block;margin-bottom:3px;">موعد التسليم الجديد</label>
           <input type="date" class="field" id="prioDate">
         </div>
-        <label style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:12px;margin-bottom:8px;">
+        <label style="display:flex;gap:7px;align-items:center;font-weight:700;font-size:11.5px;margin-bottom:6px;">
           <input type="checkbox" id="prioOverride"> تعليم طلبات المقرر للتخطي (إرسال الآن)
         </label>
-        <label style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:12px;margin-bottom:12px;color:var(--danger);">
+        <label style="display:flex;gap:7px;align-items:center;font-weight:700;font-size:11.5px;margin-bottom:10px;color:var(--danger);">
           <input type="checkbox" id="prioExec"> 🚀 تنفيذ الإرسال الفوري الآن
         </label>
         <button class="btn btn-blue" onclick="submitPriority()">✅ تطبيق الأولوية</button>
@@ -362,13 +590,13 @@
     <section class="view" id="view-settings">
       <div class="card">
         <div class="card-title">🎛️ إعدادات النظام (متزامنة مع الداش بورد)</div>
-        <div id="settingsBox" style="display:flex;flex-direction:column;gap:10px;"></div>
-        <button class="btn btn-blue" style="margin-top:12px;" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+        <div id="settingsBox" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <button class="btn btn-blue" style="margin-top:10px;" onclick="saveSettings()">💾 حفظ الإعدادات</button>
       </div>
 
       <div class="card">
         <div class="card-title">🔐 تغيير رمز الدخول (PIN)</div>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:6px;">
           <input type="text" class="field" id="newPinField" placeholder="رمز جديد (4 خانات فأكثر)">
           <button class="btn btn-red" style="width:auto;white-space:nowrap;" onclick="changePin()">تحديث الرمز</button>
         </div>

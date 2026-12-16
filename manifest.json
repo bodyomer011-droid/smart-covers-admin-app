@@ -1,0 +1,27 @@
+{
+  "name": "CoverFlow Admin — إدارة الأغلفة",
+  "short_name": "CoverFlow",
+  "description": "لوحة تحكم وإدارة طلبات الأغلفة وروابط PDF على الموبايل",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#0A192F",
+  "theme_color": "#0A192F",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230A192F'/%3E%3Cpath d='M48 56h96v20H48zm0 34h72v18H48zm0 34h52v18H48z' fill='%2338BDF8'/%3E%3Ccircle cx='142' cy='132' r='22' fill='%2310B981'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230A192F'/%3E%3Cpath d='M128 148h256v52H128zm0 90h192v48H128zm0 90h138v48H128z' fill='%2338BDF8'/%3E%3Ccircle cx='378' cy='352' r='58' fill='%2310B981'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

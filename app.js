@@ -1,3 +1,5 @@
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbynJM8RO6XncCy3x9TWX1PxGAJ7CFzM9PpqaZWc9cgYvma14dl4f0uo723cKftUDl2z6A/exec';
+
 const STORAGE_KEYS = {
   API_URL: 'COVERFLOW_API_URL',
   PIN: 'COVERFLOW_PIN',
@@ -11,6 +13,8 @@ let selectedStuId = '';
 let stuFilter = 'all';
 let logFilter = 'all';
 let deferredInstallPrompt = null;
+let selectedRosterMap = {};
+let selectedBatchCoursesMap = {};
 
 function esc(s) {
   return String(s == null ? '' : s)
@@ -187,6 +191,8 @@ function renderAll(state) {
   renderHomeCourses();
   renderStudents();
   renderStudentDetail();
+  renderRosterPicker();
+  renderCoursePicker();
   renderLogs();
   renderPriorityOptions();
   renderSettings();
@@ -233,6 +239,7 @@ function toggleTrigger() {
   runQuick(cmd, 'جاري تحديث المشغّل التلقائي...');
 }
 
+// الطلاب + حاسبة الجدولة
 function setStuFilter(f, el) {
   stuFilter = f;
   el.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
@@ -299,7 +306,7 @@ function renderStudentDetail() {
   const pane = document.getElementById('stuDetailBox');
   const stu = getCurrentStudent();
   if (!stu) {
-    pane.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:32px;">اختر طالباً لعرض مقرراته</div>';
+    pane.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:24px;">اختر طالباً لعرض مقرراته</div>';
     return;
   }
 
@@ -321,14 +328,14 @@ function renderStudentDetail() {
   pane.innerHTML =
     '<button class="btn btn-light back-btn" onclick="closeStudentMobile()">➡️ رجوع للقائمة</button>' +
     '<div class="card">' +
-      '<div style="font-size:16px;font-weight:800;color:var(--primary);">👤 ' + esc(stu.name) + '</div>' +
-      '<div style="font-size:12px;color:var(--muted);margin-top:2px;">كود: <b>' + esc(stu.studentCode || '—') + '</b> • ' + esc(stu.year || '—') + '</div>' +
-      '<div style="margin-top:10px;">' +
-        '<label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">البريد الإلكتروني للطالب</label>' +
+      '<div style="font-size:15px;font-weight:800;color:var(--primary);">👤 ' + esc(stu.name) + '</div>' +
+      '<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">كود: <b>' + esc(stu.studentCode || '—') + '</b> • ' + esc(stu.year || '—') + '</div>' +
+      '<div style="margin-top:8px;">' +
+        '<label style="font-size:11.5px;font-weight:700;display:block;margin-bottom:3px;">البريد الإلكتروني للطالب</label>' +
         '<input type="email" class="field" id="stuEmailField" value="' + esc(stu.email) + '" placeholder="student@gmail.com" oninput="calcSchedule()">' +
       '</div>' +
       '<div class="calc-box">' +
-        '<div style="font-weight:800;font-size:12px;color:var(--primary);">حاسبة الجدولة والإرسال (<span id="calcCount">0</span> محدد)</div>' +
+        '<div style="font-weight:800;font-size:11.5px;color:var(--primary);">حاسبة الجدولة والإرسال (<span id="calcCount">0</span> محدد)</div>' +
         '<div class="calc-grid">' +
           '<div class="calc-cell"><div class="v" id="calcAuto">—</div><div class="l">جدولة تلقائية (' + STATE.settings.perDay + '/يوم)</div></div>' +
           '<div class="calc-cell"><div class="v" id="calcBundle">—</div><div class="l">إيميل مجمّع فوري</div></div>' +
@@ -338,12 +345,12 @@ function renderStudentDetail() {
     '<div class="card">' +
       '<div class="card-title"><span>📚 المقررات (' + stu.items.length + ')</span></div>' +
       rowsHtml +
-      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">' +
+      '<div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">' +
         '<button class="btn btn-cyan" onclick="runStudentOp(\'prepareLinks\')">🔗 تجهيز روابط PDF</button>' +
         '<button class="btn btn-red" onclick="runStudentOp(\'sendBundle\')">📧 إرسال الكل في إيميل واحد</button>' +
         '<button class="btn btn-blue" onclick="runStudentOp(\'scheduleQueue\')">📅 حفظ الإيميل وجدولة الطابور</button>' +
       '</div>' +
-      '<div id="stuOpResult" style="margin-top:10px;"></div>' +
+      '<div id="stuOpResult" style="margin-top:8px;"></div>' +
     '</div>';
 
   calcSchedule();
@@ -393,7 +400,7 @@ async function runStudentOp(type) {
       const linksTxt = res.items.filter((x) => x.success).map((x) => x.course + '\n' + x.pdfUrl).join('\n\n');
       if (linksTxt) {
         document.getElementById('stuOpResult').innerHTML =
-          '<textarea class="field" style="height:100px;font-size:12px;">' + esc(linksTxt) + '</textarea>';
+          '<textarea class="field" style="height:100px;font-size:11.5px;">' + esc(linksTxt) + '</textarea>';
       }
     }
   } catch (err) {
@@ -403,6 +410,162 @@ async function runStudentOp(type) {
   }
 }
 
+// التوليد المجمّع من «كشف الطلاب»
+function getFilteredRoster_() {
+  if (!STATE || !Array.isArray(STATE.roster)) return [];
+  const yr = (document.getElementById('batchYearFilter') && document.getElementById('batchYearFilter').value) || '';
+  const q = ((document.getElementById('batchStuSearch') && document.getElementById('batchStuSearch').value) || '').trim().toLowerCase();
+  return STATE.roster.filter((s) => {
+    if (yr && s.year !== yr) return false;
+    if (q) {
+      const hay = (s.name + ' ' + s.studentCode + ' ' + s.dept).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+
+function renderRosterPicker() {
+  const box = document.getElementById('rosterPickerBox');
+  if (!box || !STATE) return;
+  const list = getFilteredRoster_();
+  if (!list.length) {
+    box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:12px;">لا توجد بيانات في تبويب «كشف الطلاب»</div>';
+    updateBatchCountLabel_();
+    return;
+  }
+
+  box.innerHTML = list.map((s) => {
+    const chk = Boolean(selectedRosterMap[s.id]);
+    return '<label class="pick-row">' +
+      '<input type="checkbox" ' + (chk ? 'checked' : '') + ' onchange="toggleRosterOne(\'' + esc(s.id).replace(/'/g, "\\'") + '\', this.checked)">' +
+      '<div style="flex:1;min-width:0;">' +
+        '<div style="font-weight:800;font-size:12px;">' + esc(s.name || 'بدون اسم') + ' <small style="color:var(--muted);">#' + esc(s.studentCode || '—') + '</small></div>' +
+        '<div style="font-size:10.5px;color:var(--muted);">' + esc(s.year || '—') + (s.dept ? ' • ' + esc(s.dept) : '') + (s.listNumber ? ' • كشف: ' + esc(s.listNumber) : '') + '</div>' +
+      '</div>' +
+    '</label>';
+  }).join('');
+  updateBatchCountLabel_();
+}
+
+function toggleRosterOne(id, isChecked) {
+  if (isChecked) selectedRosterMap[id] = true;
+  else delete selectedRosterMap[id];
+  updateBatchCountLabel_();
+}
+
+function toggleRosterAll(selectAll) {
+  const list = getFilteredRoster_();
+  list.forEach((s) => {
+    if (selectAll) selectedRosterMap[s.id] = true;
+    else delete selectedRosterMap[s.id];
+  });
+  renderRosterPicker();
+}
+
+function renderCoursePicker() {
+  const box = document.getElementById('coursePickerBox');
+  if (!box || !STATE) return;
+  const q = ((document.getElementById('batchCourseSearch') && document.getElementById('batchCourseSearch').value) || '').trim().toLowerCase();
+  const courses = (STATE.allCourses || []).filter((c) => !q || c.toLowerCase().indexOf(q) !== -1);
+
+  if (!courses.length) {
+    box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:12px;">لا توجد مقررات مطابقة</div>';
+    updateBatchCountLabel_();
+    return;
+  }
+
+  box.innerHTML = courses.map((c) => {
+    const chk = Boolean(selectedBatchCoursesMap[c]);
+    return '<label class="pick-row">' +
+      '<input type="checkbox" ' + (chk ? 'checked' : '') + ' onchange="toggleCourseOne(\'' + esc(c).replace(/'/g, "\\'") + '\', this.checked)">' +
+      '<span style="font-weight:700;font-size:12px;">' + esc(c) + '</span>' +
+    '</label>';
+  }).join('');
+  updateBatchCountLabel_();
+}
+
+function toggleCourseOne(name, isChecked) {
+  if (isChecked) selectedBatchCoursesMap[name] = true;
+  else delete selectedBatchCoursesMap[name];
+  updateBatchCountLabel_();
+}
+
+function toggleCoursesAll(selectAll) {
+  const q = ((document.getElementById('batchCourseSearch') && document.getElementById('batchCourseSearch').value) || '').trim().toLowerCase();
+  const courses = (STATE && STATE.allCourses ? STATE.allCourses : []).filter((c) => !q || c.toLowerCase().indexOf(q) !== -1);
+  courses.forEach((c) => {
+    if (selectAll) selectedBatchCoursesMap[c] = true;
+    else delete selectedBatchCoursesMap[c];
+  });
+  renderCoursePicker();
+}
+
+function updateBatchCountLabel_() {
+  const lbl = document.getElementById('batchSelectedStuInfo');
+  if (!lbl) return;
+  const sCount = Object.keys(selectedRosterMap).length;
+  const cCount = Object.keys(selectedBatchCoursesMap).length;
+  lbl.textContent = 'المحدد: ' + sCount + ' طالب × ' + cCount + ' مقرر = ' + (sCount * cCount) + ' غلاف';
+}
+
+async function generateBatchNow() {
+  if (!STATE) return;
+  const roster = STATE.roster || [];
+  const chosenStudents = roster.filter((s) => selectedRosterMap[s.id]);
+  const chosenCourses = Object.keys(selectedBatchCoursesMap);
+  const model = document.getElementById('batchModel').value;
+  const saveToLogs = document.getElementById('batchSaveLogs').checked;
+
+  if (!chosenStudents.length) { toast('اختر طالباً واحداً على الأقل من الكشف', false); return; }
+  if (!chosenCourses.length) { toast('اختر مقرراً واحداً على الأقل', false); return; }
+
+  setLoading(true, 'جاري إنشاء الأغلفة واستخراج الروابط (' + (chosenStudents.length * chosenCourses.length) + ')...');
+  try {
+    const res = await callBackend('generateRosterBatch', {
+      data: {
+        students: chosenStudents,
+        courses: chosenCourses,
+        model: model,
+        saveToLogs: saveToLogs
+      }
+    });
+    if (res.state) renderAll(res.state);
+    toast(res.message || 'تم التوليد', res.ok !== false);
+
+    const items = Array.isArray(res.items) ? res.items : [];
+    const okItems = items.filter((x) => x.success);
+    const lines = [];
+    okItems.forEach((it, idx) => {
+      lines.push((idx + 1) + ' - ' + it.studentName + ' | ' + it.course);
+      lines.push(it.pdfUrl);
+      lines.push('');
+    });
+
+    const fullText = lines.join('\n').trim();
+    document.getElementById('batchLinksText').value = fullText;
+    document.getElementById('batchWaBtn').href = 'https://wa.me/?text=' + encodeURIComponent(fullText);
+    document.getElementById('batchItemsList').innerHTML = okItems.map((it) =>
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid #F1F5F9;font-size:11.5px;">' +
+        '<div><b>' + esc(it.studentName) + '</b> — <span>' + esc(it.course) + '</span></div>' +
+        '<a href="' + esc(it.pdfUrl) + '" target="_blank" class="tag t-ok" style="text-decoration:none;">فتح PDF</a>' +
+      '</div>'
+    ).join('');
+    document.getElementById('batchOutputCard').style.display = 'block';
+  } catch (err) {
+    toast(err.message, false);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function copyBatchLinks() {
+  const txt = document.getElementById('batchLinksText').value;
+  if (!txt) return;
+  navigator.clipboard.writeText(txt).then(() => toast('تم نسخ كل الروابط بالأسماء', true)).catch(() => toast('تعذر النسخ التلقائي', false));
+}
+
+// السجلات
 function setLogFilter(f, el) {
   logFilter = f;
   el.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
@@ -464,6 +627,7 @@ async function doRowAction(rowNum, type) {
   }
 }
 
+// الأولويات
 function renderPriorityOptions() {
   const sel = document.getElementById('prioCourse');
   const list = STATE.dashboard.pendingCourses || [];
@@ -493,6 +657,7 @@ async function submitPriority() {
   }
 }
 
+// الإعدادات والرمز السري
 function renderSettings() {
   const s = STATE.settings;
   const m = STATE.optionsMeta;
@@ -508,10 +673,10 @@ function renderSettings() {
 
   document.getElementById('settingsBox').innerHTML = items.map((it) => {
     if (it.opts) {
-      return '<div><label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">' + it.l + '</label>' +
+      return '<div><label style="font-size:11.5px;font-weight:700;display:block;margin-bottom:3px;">' + it.l + '</label>' +
         '<select id="set_' + it.k + '">' + it.opts.map((o) => '<option value="' + esc(o) + '"' + (s[it.k] === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></div>';
     }
-    return '<div><label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">' + it.l + '</label>' +
+    return '<div><label style="font-size:11.5px;font-weight:700;display:block;margin-bottom:3px;">' + it.l + '</label>' +
       '<input type="number" class="field" id="set_' + it.k + '" value="' + esc(s[it.k]) + '"></div>';
   }).join('');
 }
@@ -559,7 +724,7 @@ async function changePin() {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  const savedUrl = localStorage.getItem(STORAGE_KEYS.API_URL) || '';
+  const savedUrl = localStorage.getItem(STORAGE_KEYS.API_URL) || DEFAULT_API_URL;
   const savedPin = localStorage.getItem(STORAGE_KEYS.PIN) || '';
   if (savedUrl) document.getElementById('apiUrlInput').value = savedUrl;
 

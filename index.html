@@ -48,7 +48,6 @@
       line-height: 1.55;
     }
 
-    /* شاشة الدخول */
     .auth-screen {
       position: fixed;
       inset: 0;
@@ -85,7 +84,6 @@
     .pin-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.14); }
     .auth-err { color: var(--danger); font-size: 11.5px; font-weight: 700; text-align: center; min-height: 16px; margin-top: 6px; }
 
-    /* الهيدر */
     .top-bar {
       position: sticky;
       top: 0;
@@ -136,7 +134,6 @@
     }
     .top-btn:active { transform: scale(0.96); }
 
-    /* بانر ومودال التثبيت */
     .install-strip { max-width: 960px; margin: 8px auto 0; padding: 0 10px; display: none; }
     .install-strip.show { display: block; }
     .install-banner {
@@ -169,7 +166,6 @@
       box-shadow: 0 18px 40px rgba(0,0,0,0.35);
     }
 
-    /* الحاوية والتبويبات */
     .wrap {
       max-width: 960px;
       margin: 0 auto;
@@ -198,6 +194,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .stats-grid {
@@ -314,17 +311,21 @@
     .t-info { background: #DBEAFE; color: #1E40AF; }
     .t-muted { background: #F1F5F9; color: #475569; }
 
-    .course-item {
+    .course-item, .pick-row {
       display: flex;
       gap: 8px;
-      align-items: flex-start;
-      padding: 8px 9px;
+      align-items: center;
+      padding: 7px 9px;
       border: 1px solid var(--border);
       border-radius: 10px;
       margin-bottom: 6px;
       background: #fff;
+      cursor: pointer;
     }
-    .course-item input[type="checkbox"] { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+    .course-item input[type="checkbox"], .pick-row input[type="checkbox"] {
+      width: 17px; height: 17px; accent-color: var(--accent); flex-shrink: 0;
+    }
+    .pick-scroll { max-height: 210px; overflow-y: auto; padding-left: 2px; }
 
     .calc-box { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 11px; padding: 9px 10px; margin-top: 8px; }
     .calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
@@ -346,7 +347,6 @@
       text-decoration: none;
     }
 
-    /* شريط التنقل السفلي الثابت */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -360,13 +360,13 @@
       display: flex;
       align-items: center;
       justify-content: space-around;
-      padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+      padding: 4px 2px calc(4px + env(safe-area-inset-bottom));
       box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.08);
       transform: translateZ(0);
     }
     .nav-btn {
       flex: 1;
-      max-width: 130px;
+      max-width: 120px;
       border: none;
       background: transparent;
       color: var(--muted);
@@ -378,11 +378,11 @@
       padding: 4px 2px;
       border-radius: 9px;
       cursor: pointer;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       min-width: 0;
     }
-    .nav-btn span:first-child { font-size: 15px; line-height: 1.1; }
+    .nav-btn span:first-child { font-size: 14.5px; line-height: 1.1; }
     .nav-btn.active { color: var(--accent); background: #EFF6FF; font-weight: 800; }
 
     .loading {
@@ -486,6 +486,7 @@
   </div>
 
   <main class="wrap">
+    <!-- 1. الرئيسية -->
     <section class="view active" id="view-home">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
@@ -524,6 +525,7 @@
       </div>
     </section>
 
+    <!-- 2. الطلاب -->
     <section class="view" id="view-students">
       <div class="stu-layout" id="stuLayout">
         <div class="stu-list">
@@ -552,6 +554,73 @@
       </div>
     </section>
 
+    <!-- 3. توليد من الكشف (طالب أو عدة طلاب + مقرر أو عدة مقررات + استخراج الروابط بالأسماء) -->
+    <section class="view" id="view-batch">
+      <div class="card">
+        <div class="card-title">
+          <span>👥 1. اختر الطلاب من «كشف الطلاب»</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="mini-btn" onclick="toggleRosterAll(true)">تحديد الكل</button>
+            <button type="button" class="mini-btn" onclick="toggleRosterAll(false)">إلغاء</button>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:7px;">
+          <select id="batchYearFilter" onchange="renderRosterPicker()">
+            <option value="">🎓 كل الفرق</option>
+            <option value="الفرقة الأولى">الفرقة الأولى</option>
+            <option value="الفرقة الثانية">الفرقة الثانية</option>
+            <option value="الفرقة الثالثة">الفرقة الثالثة</option>
+            <option value="الفرقة الرابعة">الفرقة الرابعة</option>
+          </select>
+          <input type="text" class="field" id="batchStuSearch" placeholder="🔍 ابحث باسم أو كود..." oninput="renderRosterPicker()">
+        </div>
+        <div class="pick-scroll" id="rosterPickerBox"></div>
+        <div id="batchSelectedStuInfo" style="font-size:11px;font-weight:700;color:var(--primary);margin-top:6px;">المحدد: 0 طالب</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📚 2. اختر المقرر أو المقررات المطلوبة</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="mini-btn" onclick="toggleCoursesAll(true)">الكل</button>
+            <button type="button" class="mini-btn" onclick="toggleCoursesAll(false)">إلغاء</button>
+          </div>
+        </div>
+        <input type="text" class="field" id="batchCourseSearch" placeholder="🔍 ابحث عن مقرر..." oninput="renderCoursePicker()" style="margin-bottom:7px;">
+        <div class="pick-scroll" id="coursePickerBox"></div>
+
+        <div class="grid-2" style="margin-top:8px;">
+          <div>
+            <label style="font-size:11px;font-weight:700;display:block;margin-bottom:3px;">النموذج</label>
+            <select id="batchModel">
+              <option value="A">نموذج A</option>
+              <option value="B">نموذج B</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <label style="display:flex;gap:6px;align-items:center;font-size:11.5px;font-weight:700;padding-bottom:6px;">
+              <input type="checkbox" id="batchSaveLogs" checked> تسجيل في السجلات
+            </label>
+          </div>
+        </div>
+
+        <button class="btn btn-green" style="margin-top:10px;" onclick="generateBatchNow()">⚡ إنشاء الأغلفة واستخراج الروابط بالأسماء</button>
+      </div>
+
+      <div class="card" id="batchOutputCard" style="display:none;">
+        <div class="card-title">
+          <span>🔗 الروابط الناتجة بالأسماء</span>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="mini-btn" onclick="copyBatchLinks()">📋 نسخ الكل</button>
+            <a class="mini-btn" id="batchWaBtn" href="#" target="_blank">💬 واتساب</a>
+          </div>
+        </div>
+        <textarea class="field" id="batchLinksText" style="height:150px;font-size:11.5px;line-height:1.6;" readonly></textarea>
+        <div id="batchItemsList" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- 4. السجلات -->
     <section class="view" id="view-logs">
       <div class="card">
         <input type="text" class="field" id="logQuery" placeholder="🔍 ابحث في السجلات..." oninput="renderLogs()">
@@ -566,6 +635,7 @@
       <div id="logsBox"></div>
     </section>
 
+    <!-- 5. الأولويات -->
     <section class="view" id="view-priority">
       <div class="card">
         <div class="card-title">🗓️ تحديد أولوية مقرر</div>
@@ -587,6 +657,7 @@
       </div>
     </section>
 
+    <!-- 6. الإعدادات -->
     <section class="view" id="view-settings">
       <div class="card">
         <div class="card-title">🎛️ إعدادات النظام (متزامنة مع الداش بورد)</div>
@@ -615,6 +686,7 @@
   <nav class="bottom-nav">
     <button class="nav-btn active" data-v="home" onclick="goView('home')"><span>📊</span><span>الرئيسية</span></button>
     <button class="nav-btn" data-v="students" onclick="goView('students')"><span>👤</span><span>الطلاب</span></button>
+    <button class="nav-btn" data-v="batch" onclick="goView('batch')"><span>🏭</span><span>من الكشف</span></button>
     <button class="nav-btn" data-v="logs" onclick="goView('logs')"><span>📋</span><span>السجلات</span></button>
     <button class="nav-btn" data-v="priority" onclick="goView('priority')"><span>🗓️</span><span>الأولويات</span></button>
     <button class="nav-btn" data-v="settings" onclick="goView('settings')"><span>🎛️</span><span>الإعدادات</span></button>

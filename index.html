@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0A192F">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>CoverFlow Admin — إدارة الأغلفة</title>
+  <link rel="manifest" href="./manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0A192F;
+      --primary: #1E3A8A;
+      --accent: #2563EB;
+      --cyan: #0EA5E9;
+      --success: #16A34A;
+      --warn: #D97706;
+      --danger: #E11D48;
+      --surface: #F1F5F9;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--surface); color: var(--text); min-height: 100vh; padding-bottom: 80px; font-size: 13.5px; }
+
+    .auth-screen {
+      position: fixed; inset: 0; z-index: 2000;
+      background: linear-gradient(155deg, #0A192F 0%, #1E3A8A 100%);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .auth-screen.hidden { display: none; }
+    .auth-card {
+      background: #fff; width: 100%; max-width: 390px; border-radius: 20px;
+      padding: 26px 22px; box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+    }
+    .auth-card h1 { font-size: 19px; font-weight: 800; color: var(--bg-dark); text-align: center; }
+    .auth-card .sub { font-size: 12px; color: var(--muted); text-align: center; margin: 4px 0 16px; }
+    .pin-input {
+      width: 100%; padding: 12px; font-size: 19px; font-weight: 800; text-align: center;
+      letter-spacing: 5px; border: 2px solid #CBD5E1; border-radius: 12px; margin-bottom: 10px; outline: none;
+    }
+    .pin-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.14); }
+    .auth-err { color: var(--danger); font-size: 12px; font-weight: 700; text-align: center; min-height: 18px; margin-top: 8px; }
+
+    .top-bar {
+      position: sticky; top: 0; z-index: 120;
+      background: linear-gradient(135deg, #0A192F 0%, #1E3A8A 100%);
+      color: #fff; padding: 11px 14px; box-shadow: 0 4px 16px rgba(10, 25, 47, 0.22);
+    }
+    .top-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .badge-net { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: rgba(16,185,129,0.2); color: #A7F3D0; font-weight: 700; }
+    .badge-net.offline { background: rgba(225,29,72,0.25); color: #FECDD3; }
+    .top-btns { display: flex; gap: 6px; }
+    .top-btn {
+      background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 9px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .top-btn:active { transform: scale(0.96); }
+
+    .install-strip { max-width: 980px; margin: 10px auto 0; padding: 0 12px; display: none; }
+    .install-strip.show { display: block; }
+    .install-banner {
+      background: #EFF6FF; border: 1.5px solid #93C5FD; border-radius: 13px;
+      padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(10,25,47,0.65); z-index: 2600;
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; width: 100%; max-width: 420px; border-radius: 18px; padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+
+    .wrap { max-width: 980px; margin: 0 auto; padding: 12px; }
+    .view { display: none; animation: fade .18s ease; }
+    .view.active { display: block; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 15px;
+      padding: 13px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+    }
+    .card-title { font-size: 13.5px; font-weight: 800; color: var(--primary); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 420px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat { background: #fff; border: 1px solid var(--border); border-radius: 13px; padding: 11px; text-align: center; }
+    .stat .num { font-size: 20px; font-weight: 800; }
+    .stat .lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .btn {
+      width: 100%; padding: 10px 13px; border: none; border-radius: 11px; font-size: 12.5px; font-weight: 800;
+      cursor: pointer; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none; transition: .15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-blue { background: linear-gradient(135deg, #1E3A8A, #2563EB); }
+    .btn-red { background: linear-gradient(135deg, #BE123C, #E11D48); }
+    .btn-green { background: linear-gradient(135deg, #15803D, #16A34A); }
+    .btn-amber { background: linear-gradient(135deg, #B45309, #D97706); }
+    .btn-cyan { background: linear-gradient(135deg, #0369A1, #0EA5E9); }
+    .btn-light { background: #F8FAFC; color: var(--text); border: 1.5px solid #CBD5E1; }
+
+    .field, select {
+      width: 100%; padding: 10px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px;
+      font-size: 13px; font-weight: 600; background: #fff; color: var(--text); outline: none;
+    }
+    .field:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+
+    .chips { display: flex; gap: 6px; overflow-x: auto; margin: 8px 0; padding-bottom: 3px; }
+    .chip {
+      padding: 6px 12px; border-radius: 99px; border: 1px solid #CBD5E1; background: #fff;
+      color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .stu-layout { display: grid; grid-template-columns: 310px 1fr; gap: 12px; align-items: start; }
+    @media (max-width: 800px) {
+      .stu-layout { display: block; }
+      .stu-layout.open .stu-list { display: none; }
+      .stu-layout:not(.open) .stu-detail { display: none; }
+    }
+    .back-btn { display: none; margin-bottom: 10px; }
+    @media (max-width: 800px) { .back-btn { display: inline-flex; } }
+
+    .stu-card { background: #fff; border: 1.5px solid var(--border); border-radius: 12px; padding: 11px; margin-bottom: 8px; cursor: pointer; }
+    .stu-card.active { border-color: var(--accent); background: #EFF6FF; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .tag { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+    .t-ok { background: #DCFCE7; color: #166534; }
+    .t-warn { background: #FEF3C7; color: #92400E; }
+    .t-err { background: #FFE4E6; color: #9F1239; }
+    .t-info { background: #DBEAFE; color: #1E40AF; }
+    .t-muted { background: #F1F5F9; color: #475569; }
+
+    .course-item {
+      display: flex; gap: 10px; align-items: flex-start; padding: 10px;
+      border: 1px solid var(--border); border-radius: 11px; margin-bottom: 7px; background: #fff;
+    }
+    .course-item input[type="checkbox"] { width: 19px; height: 19px; margin-top: 2px; accent-color: var(--accent); }
+
+    .calc-box { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 12px; padding: 11px; margin-top: 10px; }
+    .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 7px; }
+    .calc-cell { background: #fff; border: 1px solid #DBEAFE; border-radius: 9px; padding: 8px 10px; }
+    .calc-cell .v { font-size: 14px; font-weight: 800; color: var(--danger); }
+    .calc-cell .l { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+    .log-item { background: #fff; border: 1px solid var(--border); border-radius: 13px; padding: 12px; margin-bottom: 8px; }
+    .log-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #E2E8F0; }
+    .mini-btn {
+      padding: 5px 10px; border-radius: 8px; border: 1px solid #CBD5E1; background: #F8FAFC;
+      font-size: 11.5px; font-weight: 700; cursor: pointer; color: var(--text); text-decoration: none;
+    }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 150;
+      background: #fff; border-top: 1px solid #CBD5E1;
+      display: flex; justify-content: space-around;
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      flex: 1; max-width: 140px; border: none; background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px;
+      border-radius: 10px; cursor: pointer; font-size: 11px; font-weight: 700;
+    }
+    .nav-btn.active { color: var(--accent); background: #EFF6FF; font-weight: 800; }
+
+    .loading {
+      position: fixed; inset: 0; background: rgba(10,25,47,0.62); z-index: 3000;
+      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; color: #fff;
+    }
+    .loading.show { display: flex; }
+    .spinner { width: 38px; height: 38px; border: 4px solid rgba(255,255,255,0.25); border-top-color: #38BDF8; border-radius: 50%; animation: spin .75s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-130px);
+      background: var(--bg-dark); color: #fff; padding: 10px 16px; border-radius: 12px;
+      font-size: 12.5px; font-weight: 700; z-index: 3500; transition: .28s; max-width: 92%; text-align: center;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.ok { background: #15803D; }
+    .toast.err { background: #BE123C; }
+  </style>
+</head>
+<body>
+
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div style="font-size:38px;text-align:center;margin-bottom:6px;">⚡</div>
+      <h1>CoverFlow Admin</h1>
+      <div class="sub">ربط مباشر مع Google Sheets وتطبيق الموبايل</div>
+      <form onsubmit="handleAuthSubmit(event)">
+        <label style="font-size:11.5px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">رابط Apps Script Web App (/exec)</label>
+        <input type="url" class="field" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:10px;" required>
+        <label style="font-size:11.5px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">رمز الدخول السري (PIN)</label>
+        <input type="password" inputmode="numeric" class="pin-input" id="pinInput" placeholder="••••" required>
+        <button type="submit" class="btn btn-blue" style="padding:12px;">🔓 دخول ومزامنة البيانات</button>
+      </form>
+      <div class="auth-err" id="authErr"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="installModal" onclick="if(event.target===this)closeInstallModal()">
+    <div class="modal-box">
+      <div class="card-title" style="margin-bottom:6px;">
+        <span>📲 تثبيت CoverFlow على جهازك</span>
+        <button class="mini-btn" onclick="closeInstallModal()">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:#334155;line-height:1.75;margin-bottom:12px;" id="installGuideText">
+        ثبّت التطبيق على الشاشة الرئيسية ليفتح كأبلكيشن مستقل بسرعة عالية ويدعم العمل دون إنترنت لملفات الواجهة.
+      </p>
+      <div class="grid-2">
+        <button class="btn btn-green" id="confirmInstallBtn" onclick="triggerNativeInstall()">⬇️ تثبيت الآن</button>
+        <button class="btn btn-light" onclick="closeInstallModal()">لاحقاً</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div id="loadingText" style="font-weight:700;">جاري المزامنة...</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <header class="top-bar">
+    <div class="top-inner">
+      <div class="brand">
+        <span>⚡ CoverFlow</span>
+        <span class="badge-net" id="netBadge">متصل</span>
+        <span class="badge-net" id="quotaBadge" style="background:rgba(56,189,248,0.2);color:#E0F2FE;">📮 ...</span>
+      </div>
+      <div class="top-btns">
+        <button class="top-btn" onclick="openInstallModal()">📲 تثبيت</button>
+        <button class="top-btn" onclick="syncState()">🔄</button>
+        <button class="top-btn" onclick="lockApp()">🔒</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="install-strip" id="installStrip">
+    <div class="install-banner">
+      <span style="font-size:12px;font-weight:700;color:#1E3A8A;">📲 يمكنك تثبيت التطبيق على شاشة الموبايل الرئيسية الآن</span>
+      <button class="mini-btn" style="background:#2563EB;color:#fff;border:none;" onclick="openInstallModal()">تثبيت</button>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="view active" id="view-home">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <div>
+            <div style="font-size:11px;color:var(--muted);font-weight:700;">حالة التشغيل الحالية</div>
+            <div id="stateLabel" style="font-size:15px;font-weight:800;color:var(--primary);">—</div>
+          </div>
+          <span class="tag t-info" id="triggerLabel">التلقائي: —</span>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat"><div class="num" style="color:var(--warn);" id="sPending">0</div><div class="lbl">⏳ في الانتظار</div></div>
+        <div class="stat"><div class="num" style="color:var(--accent);" id="sToday">0</div><div class="lbl">📬 أُرسل اليوم</div></div>
+        <div class="stat"><div class="num" style="color:var(--cyan);" id="sQuota">0</div><div class="lbl">📮 الحصة</div></div>
+        <div class="stat"><div class="num" style="color:var(--success);" id="sSent">0</div><div class="lbl">✅ المنجز</div></div>
+        <div class="stat"><div class="num" style="color:var(--muted);" id="sCancelled">0</div><div class="lbl">🚫 مكرر ملغي</div></div>
+        <div class="stat"><div class="num" style="color:var(--danger);" id="sFailed">0</div><div class="lbl">❌ فاشل</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚡ أوامر التشغيل السريعة</div>
+        <div class="grid-2">
+          <button class="btn btn-blue" onclick="runQuick('dispatch', 'جاري تشغيل الإرسال الآلي...')">▶️ تشغيل الإرسال الآلي</button>
+          <button class="btn btn-cyan" onclick="runQuick('dedup', 'جاري فلترة المكرر...')">🧹 فلترة المكرر الآن</button>
+          <button class="btn btn-red" id="btnOverrideRun" onclick="runQuick('sendSelected', 'جاري إرسال المحدد للتخطي...')">🚀 إرسال المحدد (0)</button>
+          <button class="btn btn-amber" onclick="runQuick('cleanup', 'جاري ترتيب واستكمال السجلات...')">🧩 ترتيب واستكمال</button>
+          <button class="btn btn-green" id="btnTrigger" onclick="toggleTrigger()">⏱️ تفعيل كل 10 د</button>
+          <button class="btn btn-light" onclick="runQuick('setup', 'جاري تنسيق الشيت والداش بورد...')">⚙️ تنسيق الشيت</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📚 المقررات المعلقة</span><small style="color:var(--muted);">اضغط لتحديد الأولوية</small></div>
+        <div id="homeCoursesBox"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-students">
+      <div class="stu-layout" id="stuLayout">
+        <div class="stu-list">
+          <div class="card" style="padding:11px;">
+            <select id="stuYear" onchange="renderStudents()" style="margin-bottom:8px;">
+              <option value="">🎓 كل الفرق الدراسية</option>
+              <option value="الفرقة الأولى">الفرقة الأولى</option>
+              <option value="الفرقة الثانية">الفرقة الثانية</option>
+              <option value="الفرقة الثالثة">الفرقة الثالثة</option>
+              <option value="الفرقة الرابعة">الفرقة الرابعة</option>
+            </select>
+            <input type="text" class="field" id="stuQuery" placeholder="🔍 ابحث بالاسم أو الكود أو الإيميل..." oninput="renderStudents()">
+            <div class="chips">
+              <button class="chip active" onclick="setStuFilter('all', this)">الكل</button>
+              <button class="chip" onclick="setStuFilter('pending', this)">⏳ معلّق</button>
+              <button class="chip" onclick="setStuFilter('dup', this)">🚫 مكرر</button>
+            </div>
+            <div id="stuCountBar" style="font-size:11.5px;font-weight:700;color:var(--primary);text-align:center;"></div>
+          </div>
+          <div id="stuCardsBox"></div>
+        </div>
+
+        <div class="stu-detail" id="stuDetailBox">
+          <div class="card" style="text-align:center;color:var(--muted);padding:32px;">اختر طالباً لعرض مقرراته وحاسبة الجدولة</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-logs">
+      <div class="card">
+        <input type="text" class="field" id="logQuery" placeholder="🔍 ابحث في السجلات..." oninput="renderLogs()">
+        <div class="chips" style="margin-bottom:0;">
+          <button class="chip active" onclick="setLogFilter('all', this)">الكل</button>
+          <button class="chip" onclick="setLogFilter('pending', this)">⏳ انتظار</button>
+          <button class="chip" onclick="setLogFilter('sent', this)">✅ منجز</button>
+          <button class="chip" onclick="setLogFilter('failed', this)">❌ فاشل</button>
+          <button class="chip" onclick="setLogFilter('cancelled', this)">🚫 ملغي</button>
+        </div>
+      </div>
+      <div id="logsBox"></div>
+    </section>
+
+    <section class="view" id="view-priority">
+      <div class="card">
+        <div class="card-title">🗓️ تحديد أولوية مقرر</div>
+        <div style="margin-bottom:10px;">
+          <label style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">المقرر المعلق</label>
+          <select id="prioCourse"></select>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">موعد التسليم الجديد</label>
+          <input type="date" class="field" id="prioDate">
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:12px;margin-bottom:8px;">
+          <input type="checkbox" id="prioOverride"> تعليم طلبات المقرر للتخطي (إرسال الآن)
+        </label>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:12px;margin-bottom:12px;color:var(--danger);">
+          <input type="checkbox" id="prioExec"> 🚀 تنفيذ الإرسال الفوري الآن
+        </label>
+        <button class="btn btn-blue" onclick="submitPriority()">✅ تطبيق الأولوية</button>
+      </div>
+    </section>
+
+    <section class="view" id="view-settings">
+      <div class="card">
+        <div class="card-title">🎛️ إعدادات النظام (متزامنة مع الداش بورد)</div>
+        <div id="settingsBox" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <button class="btn btn-blue" style="margin-top:12px;" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔐 تغيير رمز الدخول (PIN)</div>
+        <div style="display:flex;gap:8px;">
+          <input type="text" class="field" id="newPinField" placeholder="رمز جديد (4 خانات فأكثر)">
+          <button class="btn btn-red" style="width:auto;white-space:nowrap;" onclick="changePin()">تحديث الرمز</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔗 روابط سريعة</div>
+        <div class="grid-2">
+          <a class="btn btn-green" id="sheetHref" href="#" target="_blank">📊 فتح جدول Google Sheets</a>
+          <button class="btn btn-light" onclick="openInstallModal()">📲 تعليمات تثبيت التطبيق</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-v="home" onclick="goView('home')"><span>📊</span><span>الرئيسية</span></button>
+    <button class="nav-btn" data-v="students" onclick="goView('students')"><span>👤</span><span>الطلاب</span></button>
+    <button class="nav-btn" data-v="logs" onclick="goView('logs')"><span>📋</span><span>السجلات</span></button>
+    <button class="nav-btn" data-v="priority" onclick="goView('priority')"><span>🗓️</span><span>الأولويات</span></button>
+    <button class="nav-btn" data-v="settings" onclick="goView('settings')"><span>🎛️</span><span>الإعدادات</span></button>
+  </nav>
+
+  <script src="./app.js"></script>
+</body>
+</html>

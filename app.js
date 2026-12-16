@@ -22,6 +22,29 @@ function esc(s) {
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+function normAr(s) {
+  return String(s == null ? '' : s)
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776))
+    .trim()
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ');
+}
+
+function normYearLabel(y) {
+  const n = normAr(y);
+  if (!n) return '';
+  if (n.indexOf('اولي') !== -1 || n.indexOf('اولى') !== -1 || n.indexOf('الاولي') !== -1 || n.indexOf('الاولى') !== -1 || n === '1' || n === 'الفرقة 1') return 'الفرقة الأولى';
+  if (n.indexOf('ثانيه') !== -1 || n.indexOf('ثانية') !== -1 || n.indexOf('الثانيه') !== -1 || n.indexOf('الثانية') !== -1 || n === '2' || n === 'الفرقة 2') return 'الفرقة الثانية';
+  if (n.indexOf('ثالثه') !== -1 || n.indexOf('ثالثة') !== -1 || n.indexOf('الثالثه') !== -1 || n.indexOf('الثالثة') !== -1 || n === '3' || n === 'الفرقة 3') return 'الفرقة الثالثة';
+  if (n.indexOf('رابعه') !== -1 || n.indexOf('رابعة') !== -1 || n.indexOf('الرابعه') !== -1 || n.indexOf('الرابعة') !== -1 || n === '4' || n === 'الفرقة 4') return 'الفرقة الرابعة';
+  return String(y || '').trim();
+}
+
 function toast(msg, isOk) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -93,6 +116,7 @@ function goView(v) {
   const target = document.getElementById('view-' + v);
   if (target) target.classList.add('active');
   document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.v === v));
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 async function callBackend(action, payload = {}) {
@@ -184,8 +208,9 @@ function renderAll(state) {
 
   document.getElementById('sheetHref').href = state.sheetUrl || '#';
 
-  if (!selectedStuId && state.students && state.students.length && window.innerWidth > 800) {
-    selectedStuId = state.students[0].id;
+  const filteredStu = getFilteredStudentsList_();
+  if (!selectedStuId && filteredStu.length && window.innerWidth > 800) {
+    selectedStuId = filteredStu[0].id;
   }
 
   renderHomeCourses();
@@ -200,7 +225,12 @@ function renderAll(state) {
 
 function renderHomeCourses() {
   const box = document.getElementById('homeCoursesBox');
-  const list = STATE.dashboard.pendingCourses || [];
+  const yr = (document.getElementById('stuYear') && document.getElementById('stuYear').value) || '';
+  const list = (STATE.dashboard.pendingCourses || []).filter((c) => {
+    if (!yr) return true;
+    const cYear = normYearLabel(c.year || '');
+    return !cYear || cYear === yr;
+  });
   if (!list.length) {
     box.innerHTML = '<div style="text-align:center;color:var(--success);font-weight:700;padding:12px;">لا توجد مقررات معلقة حالياً</div>';
     return;
@@ -245,14 +275,27 @@ function setStuFilter(f, el) {
   el.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
   el.classList.add('active');
   renderStudents();
+  renderStudentDetail();
 }
 
-function renderStudents() {
-  if (!STATE) return;
-  const yr = document.getElementById('stuYear').value;
-  const q = document.getElementById('stuQuery').value.trim().toLowerCase();
-  const list = (STATE.students || []).filter((s) => {
-    if (yr && s.year !== yr) return false;
+function onStuYearChange() {
+  const list = getFilteredStudentsList_();
+  if (list.length) {
+    selectedStuId = list[0].id;
+  } else {
+    selectedStuId = '';
+  }
+  renderStudents();
+  renderStudentDetail();
+}
+
+function getFilteredStudentsList_() {
+  if (!STATE) return [];
+  const yr = (document.getElementById('stuYear') && document.getElementById('stuYear').value) || '';
+  const q = ((document.getElementById('stuQuery') && document.getElementById('stuQuery').value) || '').trim().toLowerCase();
+  return (STATE.students || []).filter((s) => {
+    const sYear = normYearLabel(s.year || '');
+    if (yr && sYear !== yr) return false;
     if (stuFilter === 'pending' && s.pendingCount === 0) return false;
     if (stuFilter === 'dup' && s.dupCount === 0) return false;
     if (q) {
@@ -261,11 +304,17 @@ function renderStudents() {
     }
     return true;
   });
+}
 
-  document.getElementById('stuCountBar').textContent = 'الطلاب: ' + list.length;
+function renderStudents() {
+  if (!STATE) return;
+  const yr = document.getElementById('stuYear').value;
+  const list = getFilteredStudentsList_();
+
+  document.getElementById('stuCountBar').textContent = (yr ? yr + ' • ' : '') + 'الطلاب: ' + list.length;
   const box = document.getElementById('stuCardsBox');
   if (!list.length) {
-    box.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);">لا يوجد طلاب مطابقون</div>';
+    box.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);">لا يوجد طلاب مطابقون للفرقة أو البحث</div>';
     return;
   }
 
@@ -299,7 +348,8 @@ function closeStudentMobile() {
 
 function getCurrentStudent() {
   if (!STATE || !selectedStuId) return null;
-  return (STATE.students || []).find((s) => s.id === selectedStuId) || null;
+  const list = getFilteredStudentsList_();
+  return list.find((s) => s.id === selectedStuId) || (STATE.students || []).find((s) => s.id === selectedStuId) || null;
 }
 
 function renderStudentDetail() {
@@ -310,7 +360,15 @@ function renderStudentDetail() {
     return;
   }
 
-  const rowsHtml = stu.items.map((it) => {
+  const yr = (document.getElementById('stuYear') && document.getElementById('stuYear').value) || '';
+  const visibleItems = stu.items.filter((it) => {
+    if (stuFilter === 'dup') return Boolean(it.isDupCandidate);
+    if (stuFilter === 'pending') return Boolean(it.isPending && !it.isDupCandidate);
+    return true;
+  });
+  const itemsToRender = visibleItems.length ? visibleItems : stu.items;
+
+  const rowsHtml = itemsToRender.map((it) => {
     const checked = !it.isCancelled && !it.isDupCandidate && (stu.pendingCount > 0 ? !it.isSent : true);
     return '<label class="course-item">' +
       '<input type="checkbox" class="scb" value="' + it.rowNum + '" data-course="' + esc(it.course) + '" data-dl="' + it.deadlineMs + '" ' + (checked ? 'checked' : '') + ' onchange="calcSchedule()">' +
@@ -319,8 +377,9 @@ function renderStudentDetail() {
           '<span style="font-weight:800;">' + esc(it.course) + ' <small style="color:var(--muted);">#' + it.rowNum + '</small></span>' +
           (it.hasPdf ? '<a href="' + esc(it.pdfLink) + '" target="_blank" class="tag t-ok" style="text-decoration:none;" onclick="event.stopPropagation()">PDF</a>' : '') +
         '</div>' +
-        '<div style="font-size:11.5px;color:var(--muted);">نموذج ' + esc(it.model) + (it.deadline ? ' • تسليم: ' + esc(it.deadline) : '') + '</div>' +
+        '<div style="font-size:11.5px;color:var(--muted);">' + esc(it.year || yr || '—') + ' • نموذج ' + esc(it.model) + (it.deadline ? ' • تسليم: ' + esc(it.deadline) : '') + '</div>' +
         '<div style="font-size:11.5px;font-weight:700;margin-top:2px;">' + esc(it.status) + '</div>' +
+        (it.isDupCandidate ? '<div style="font-size:10.5px;color:#B45309;font-weight:700;margin-top:2px;">⚠️ ' + esc(it.dupReason) + '</div>' : '') +
       '</div>' +
     '</label>';
   }).join('');
@@ -343,7 +402,7 @@ function renderStudentDetail() {
       '</div>' +
     '</div>' +
     '<div class="card">' +
-      '<div class="card-title"><span>📚 المقررات (' + stu.items.length + ')</span></div>' +
+      '<div class="card-title"><span>📚 المقررات (' + itemsToRender.length + ')</span></div>' +
       rowsHtml +
       '<div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">' +
         '<button class="btn btn-cyan" onclick="runStudentOp(\'prepareLinks\')">🔗 تجهيز روابط PDF</button>' +
@@ -410,13 +469,14 @@ async function runStudentOp(type) {
   }
 }
 
-// التوليد المجمّع من «كشف الطلاب»
+// التوليد المجمّع من «كشف الطلاب» مع فلترة الفرقة والمكررات
 function getFilteredRoster_() {
   if (!STATE || !Array.isArray(STATE.roster)) return [];
   const yr = (document.getElementById('batchYearFilter') && document.getElementById('batchYearFilter').value) || '';
   const q = ((document.getElementById('batchStuSearch') && document.getElementById('batchStuSearch').value) || '').trim().toLowerCase();
   return STATE.roster.filter((s) => {
-    if (yr && s.year !== yr) return false;
+    const sYear = normYearLabel(s.year || '');
+    if (yr && sYear !== yr) return false;
     if (q) {
       const hay = (s.name + ' ' + s.studentCode + ' ' + s.dept).toLowerCase();
       if (hay.indexOf(q) === -1) return false;
@@ -425,12 +485,30 @@ function getFilteredRoster_() {
   });
 }
 
+function getCoursesForSelectedBatchYear_() {
+  if (!STATE) return [];
+  const yr = (document.getElementById('batchYearFilter') && document.getElementById('batchYearFilter').value) || '';
+  if (yr && Array.isArray(STATE.recentLogs)) {
+    const seen = {};
+    const fromYearLogs = [];
+    STATE.recentLogs.forEach((r) => {
+      if (normYearLabel(r.year || '') === yr && r.course && !seen[r.course]) {
+        seen[r.course] = true;
+        fromYearLogs.push(r.course);
+      }
+    });
+    if (fromYearLogs.length) return fromYearLogs;
+  }
+  return Array.isArray(STATE.allCourses) ? STATE.allCourses : [];
+}
+
 function renderRosterPicker() {
   const box = document.getElementById('rosterPickerBox');
   if (!box || !STATE) return;
   const list = getFilteredRoster_();
+  renderCoursePicker();
   if (!list.length) {
-    box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:12px;">لا توجد بيانات في تبويب «كشف الطلاب»</div>';
+    box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:12px;">لا توجد بيانات مطابقة في «كشف الطلاب»</div>';
     updateBatchCountLabel_();
     return;
   }
@@ -467,7 +545,9 @@ function renderCoursePicker() {
   const box = document.getElementById('coursePickerBox');
   if (!box || !STATE) return;
   const q = ((document.getElementById('batchCourseSearch') && document.getElementById('batchCourseSearch').value) || '').trim().toLowerCase();
-  const courses = (STATE.allCourses || []).filter((c) => !q || c.toLowerCase().indexOf(q) !== -1);
+  const yr = (document.getElementById('batchYearFilter') && document.getElementById('batchYearFilter').value) || '';
+  const baseCourses = getCoursesForSelectedBatchYear_();
+  const courses = baseCourses.filter((c) => !q || c.toLowerCase().indexOf(q) !== -1);
 
   if (!courses.length) {
     box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:12px;">لا توجد مقررات مطابقة</div>';
@@ -477,9 +557,15 @@ function renderCoursePicker() {
 
   box.innerHTML = courses.map((c) => {
     const chk = Boolean(selectedBatchCoursesMap[c]);
+    const dupCount = (STATE.recentLogs || []).filter((r) => {
+      if (r.course !== c) return false;
+      if (yr && normYearLabel(r.year || '') !== yr) return false;
+      return Boolean(r.isCancelled || r.isDupCandidate);
+    }).length;
     return '<label class="pick-row">' +
       '<input type="checkbox" ' + (chk ? 'checked' : '') + ' onchange="toggleCourseOne(\'' + esc(c).replace(/'/g, "\\'") + '\', this.checked)">' +
-      '<span style="font-weight:700;font-size:12px;">' + esc(c) + '</span>' +
+      '<span style="font-weight:700;font-size:12px;flex:1;">' + esc(c) + '</span>' +
+      (dupCount ? '<span class="tag t-warn">مكرر الفرقة: ' + dupCount + '</span>' : '') +
     '</label>';
   }).join('');
   updateBatchCountLabel_();
@@ -493,7 +579,7 @@ function toggleCourseOne(name, isChecked) {
 
 function toggleCoursesAll(selectAll) {
   const q = ((document.getElementById('batchCourseSearch') && document.getElementById('batchCourseSearch').value) || '').trim().toLowerCase();
-  const courses = (STATE && STATE.allCourses ? STATE.allCourses : []).filter((c) => !q || c.toLowerCase().indexOf(q) !== -1);
+  const courses = getCoursesForSelectedBatchYear_().filter((c) => !q || c.toLowerCase().indexOf(q) !== -1);
   courses.forEach((c) => {
     if (selectAll) selectedBatchCoursesMap[c] = true;
     else delete selectedBatchCoursesMap[c];
@@ -565,7 +651,7 @@ function copyBatchLinks() {
   navigator.clipboard.writeText(txt).then(() => toast('تم نسخ كل الروابط بالأسماء', true)).catch(() => toast('تعذر النسخ التلقائي', false));
 }
 
-// السجلات
+// السجلات مع فلتر الفرقة والحالة
 function setLogFilter(f, el) {
   logFilter = f;
   el.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
@@ -576,13 +662,16 @@ function setLogFilter(f, el) {
 function renderLogs() {
   if (!STATE) return;
   const q = document.getElementById('logQuery').value.trim().toLowerCase();
+  const yr = (document.getElementById('logYearFilter') && document.getElementById('logYearFilter').value) || '';
   const rows = (STATE.recentLogs || []).filter((r) => {
+    const rYear = normYearLabel(r.year || '');
+    if (yr && rYear !== yr) return false;
     if (logFilter === 'pending' && !r.isPending) return false;
     if (logFilter === 'sent' && !r.isSent) return false;
     if (logFilter === 'failed' && !r.isFailed) return false;
     if (logFilter === 'cancelled' && !r.isCancelled) return false;
     if (q) {
-      const hay = (r.rowNum + ' ' + r.name + ' ' + r.course + ' ' + r.rawEmail + ' ' + r.studentCode).toLowerCase();
+      const hay = (r.rowNum + ' ' + r.name + ' ' + r.course + ' ' + r.rawEmail + ' ' + r.studentCode + ' ' + r.year).toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
     return true;
@@ -600,7 +689,7 @@ function renderLogs() {
       '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
         '<div>' +
           '<span class="tag t-info">#' + r.rowNum + '</span> <b>' + esc(r.name || '—') + '</b>' +
-          '<div style="font-weight:800;color:var(--primary);margin-top:2px;">' + esc(r.course) + '</div>' +
+          '<div style="font-weight:800;color:var(--primary);margin-top:2px;">' + esc(r.course) + ' <small style="color:var(--muted);font-weight:600;">(' + esc(r.year || '—') + ')</small></div>' +
         '</div>' +
         '<span class="tag ' + cls + '">' + esc(r.status) + '</span>' +
       '</div>' +

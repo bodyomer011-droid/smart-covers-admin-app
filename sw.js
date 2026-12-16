@@ -1,8 +1,9 @@
-const CACHE_NAME = 'coverflow-admin-v1';
+const CACHE_NAME = 'coverflow-portal-v3';
 const ASSETS = [
   './',
   './index.html',
-  './app.js',
+  './styles.css?v=2',
+  './app.js?v=3',
   './manifest.json'
 ];
 
